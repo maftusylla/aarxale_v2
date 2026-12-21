@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}File des dossiers{% endblock %}
+{% block body_class %}espace-pro{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <div class="eyebrow mb-1">Espace acteur habilité</div>
+    <h1 class="h2 page-titre mb-0">File des dossiers</h1>
+  </div>
+  <div class="small texte-doux"><i class="bi bi-sort-down me-1" aria-hidden="true"></i>Triés par urgence, puis du plus ancien au plus récent</div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for cle, lib, icone, coul, lien in [
+      ('critiques', 'Critiques ouverts', 'exclamation-octagon-fill', 'rose', url_for('acteur.file', urgence='critique')),
+      ('nouveaux', 'Nouveaux', 'inbox-fill', 'blue', url_for('acteur.file', statut='nouveau')),
+      ('non_assignes', 'Non assignés', 'person-dash-fill', 'orange', url_for('acteur.file', libre='1')),
+      ('mes', 'Mes dossiers', 'person-check-fill', 'teal', url_for('acteur.file', mes='1'))] %}
+  <div class="col-6 col-xl-3">
+    <a href="{{ lien }}" class="stat text-decoration-none {{ 'stat-danger' if cle == 'critiques' and compteurs[cle] }}">
+      <span class="icone-pastille ip-{{ coul }}" aria-hidden="true"><i class="bi bi-{{ icone }}"></i></span>
+      <div><div class="valeur">{{ compteurs[cle] }}</div><div class="libelle">{{ lib }}</div></div>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+<form class="surface p-3 mb-3" method="get" role="search" aria-label="Filtrer les dossiers" data-auto-envoi>
+  <div class="row g-2 align-items-center">
+    <div class="col-12 col-md-3 col-xl-2">
+      <label for="f-q" class="visually-hidden">Référence</label>
+      <div class="input-group input-group-sm">
+        <span class="input-group-text bg-white" aria-hidden="true"><i class="bi bi-search"></i></span>
+        <input name="q" id="f-q" class="form-control" placeholder="Référence" value="{{ f.q }}" maxlength="30">
+      </div>
+    </div>
+    <div class="col-6 col-md-3 col-xl-2">
+      <label for="f-statut" class="visually-hidden">Statut</label>
+      <select name="statut" id="f-statut" class="form-select form-select-sm">
+        <option value="">Ouverts</option><option value="tous" {{ 'selected' if f.statut == 'tous' }}>Tous</option>
+        {% for k, v in STATUTS.items() %}<option value="{{ k }}" {{ 'selected' if f.statut == k }}>{{ v }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-6 col-md-3 col-xl-2">
+      <label for="f-urgence" class="visually-hidden">Urgence</label>
+      <select name="urgence" id="f-urgence" class="form-select form-select-sm">
+        <option value="">Toute urgence</option>
+        {% for k, v in URGENCES.items() %}<option value="{{ k }}" {{ 'selected' if f.urgence == k }}>{{ v }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-12 col-md-3 col-xl-3">
+      <label for="f-categorie" class="visually-hidden">Catégorie</label>
+      <select name="categorie" id="f-categorie" class="form-select form-select-sm">
+        <option value="">Toute catégorie</option>
+        {% for k, v in CATEGORIES.items() %}<option value="{{ k }}" {{ 'selected' if f.categorie == k }}>{{ v }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-auto">
+      <div class="form-check mb-0">
+        <input type="checkbox" class="form-check-input" name="mes" value="1" id="mes" {{ 'checked' if f.mes == '1' }}>
+        <label for="mes" class="form-check-label small">Mes dossiers</label>
+      </div>
+    </div>
+    {% if f.libre %}<input type="hidden" name="libre" value="{{ f.libre }}">{% endif %}
+    <div class="col-auto ms-xl-auto"><button class="btn btn-sm btn-primary">Filtrer</button></div>
+  </div>
+  {% if actifs %}
+  <div class="filtres-actifs mt-3 pt-3 border-top">
+    <span class="small texte-doux me-1">Filtres :</span>
+    {% for cle, lib in actifs %}
+    {% set sans = args.copy() %}{% set _ = sans.pop(cle, None) %}
+    <a class="filtre-puce" href="{{ url_for('acteur.file', **sans) }}" aria-label="Retirer le filtre {{ lib }}">{{ lib }} <i class="bi bi-x-circle-fill" aria-hidden="true"></i></a>
+    {% endfor %}
+    <a class="small fw-semibold ms-1" href="{{ url_for('acteur.file') }}">Tout réinitialiser</a>
+  </div>
+  {% endif %}
+</form>
+
+<div class="surface">
+  <div class="table-responsive">
+  <table class="table table-hover align-middle mb-0 table-cartes">
+    <caption class="visually-hidden">Dossiers {{ page.total }} au total, triés par urgence</caption>
+    <thead class="table-light">
+      <tr><th scope="col">Urgence</th><th scope="col">Référence</th><th scope="col">Situation</th><th scope="col">Détection</th><th scope="col">Statut</th><th scope="col">Assigné</th><th scope="col">Reçu</th></tr>
+    </thead>
+    <tbody>
+      {% for s in dossiers %}
+      <tr class="ligne-cliquable" data-urgence="{{ s.urgence }}" data-href="{{ url_for('acteur.dossier', reference=s.reference) }}">
+        <td>{{ m.badge_urgence(s.urgence) }} <span class="small texte-doux" title="Score d'urgence">{{ s.score_urgence }}</span></td>
+        <td><a href="{{ url_for('acteur.dossier', reference=s.reference) }}" class="fw-bold text-decoration-none font-monospace small">{{ s.reference }}</a></td>
+        <td><div class="d-flex gap-2 align-items-center">{{ m.icone_categorie(s.categorie) }}<div><div class="fw-semibold">{{ s.categorie_libelle }}</div><div class="small texte-doux">{{ s.plateforme or '—' }} · {{ DECLARANTS.get(s.declarant_type) }}{% if not s.declarant_id %} · anonyme{% endif %}</div></div></div></td>
+        <td data-libelle="Détection">{{ m.badge_detection(s.detection.get('niveau'), s.score_detection) }}</td>
+        <td data-libelle="Statut">{{ m.badge_statut(s.statut) }}</td>
+        <td class="small" data-libelle="Assigné">{{ s.acteur.libelle if s.acteur else '—' }}</td>
+        <td class="small text-nowrap" data-libelle="Reçu">{{ s.cree_le|dt }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7" class="text-center texte-doux py-5">
+        <span class="icone-pastille ip-teal mb-2" aria-hidden="true"><i class="bi bi-inbox"></i></span>
+        <div>Aucun dossier ne correspond{% if actifs %} à ces filtres. <a href="{{ url_for('acteur.file') }}">Tout réinitialiser</a>{% else %}.{% endif %}</div>
+      </td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{{ m.pagination(page, 'acteur.file', args) }}
+{% endblock %}

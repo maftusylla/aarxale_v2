@@ -1,0 +1,40 @@
+# Déploiement sur un serveur (VPS) : docker compose -f docker-compose.prod.yml up -d --build
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env.prod
+    environment:
+      APP_ENV: production
+      TRUST_PROXY: "1"
+      SESSION_COOKIE_SECURE: "1"
+      DATABASE_URL: postgresql+psycopg2://aarxale:${POSTGRES_PASSWORD}@db:5432/aarxale
+      EVIDENCE_DIR: /srv/aarxale/instance/preuves
+    volumes:
+      - instance:/srv/aarxale/instance   # preuves chiffrées + modèle de détection
+    depends_on:
+      - db
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: aarxale
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: aarxale
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAINE: ${DOMAINE}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - app
+volumes:
+  instance:
+  pgdata:
+  caddy_data:

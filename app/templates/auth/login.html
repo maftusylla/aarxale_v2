@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ t('connexion') }}{% endblock %}
+{% block content %}
+<div class="auth-cadre mx-auto mw-980">
+  {% with titre="Content de te revoir.", texte="Retrouve tes dossiers, les réponses des personnes qui t'accompagnent et les conseils pour te protéger." %}
+    {% include "partials/auth_visuel.html" %}
+  {% endwith %}
+  <div class="auth-form">
+    <h1 class="h2 fw-bold mb-1">{{ t('connexion') }}</h1>
+    <p class="texte-doux mb-4">Pas encore de compte ? <a href="{{ url_for('auth.register') }}">{{ t('inscription') }}</a></p>
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label" for="identifiant">Pseudonyme ou e-mail</label>
+      <div class="input-group mb-3">
+        <span class="input-group-text bg-white"><i class="bi bi-person"></i></span>
+        <input class="form-control" id="identifiant" name="identifiant" required autofocus autocomplete="username">
+      </div>
+      <label class="form-label" for="mdp">Mot de passe</label>
+      <div class="input-group mb-4">
+        <span class="input-group-text bg-white"><i class="bi bi-lock"></i></span>
+        <input class="form-control" id="mdp" type="password" name="mot_de_passe" required autocomplete="current-password">
+        <button class="btn btn-outline-secondary border" type="button" data-afficher="mdp" title="Afficher le mot de passe"><i class="bi bi-eye"></i></button>
+      </div>
+      <button class="btn btn-primary btn-lg w-100">{{ t('connexion') }}</button>
+    </form>
+    <div class="d-flex align-items-center gap-3 my-4 texte-doux small"><hr class="flex-grow-1 m-0">ou<hr class="flex-grow-1 m-0"></div>
+    <a href="{{ url_for('public.signaler') }}" class="btn btn-soft w-100"><i class="bi bi-incognito me-2"></i>{{ t('sans_compte') }}</a>
+  </div>
+</div>
+{% endblock %}

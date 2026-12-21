@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+  <div>
+    <div class="eyebrow mb-1">Administration</div>
+    <h1 class="h2 page-titre mb-0">Tableau de bord</h1>
+  </div>
+  <a href="{{ url_for('acteur.file') }}" class="btn btn-primary"><i class="bi bi-inbox me-1"></i>Voir les dossiers</a>
+</div>
+
+<div class="row g-3 mb-4">
+  {% set ouverts = total - par_statut.get('Clôturé', 0) %}
+  {% for valeur, lib, icone, coul, lien, danger in [
+      (total, 'Signalements reçus', 'inbox-fill', 'teal', url_for('acteur.file', statut='tous'), false),
+      (par_urgence.get('Critique', 0), 'Critiques', 'exclamation-octagon-fill', 'rose', url_for('acteur.file', urgence='critique'), par_urgence.get('Critique', 0) > 0),
+      (ouverts, 'Dossiers ouverts', 'hourglass-split', 'orange', url_for('acteur.file'), false),
+      ((delai_moyen ~ ' j') if delai_moyen is not none else '—', 'Délai moyen de clôture', 'stopwatch-fill', 'violet', None, false),
+      (en_attente, 'Comptes à valider', 'person-plus-fill', 'blue', url_for('admin.utilisateurs', attente=1), en_attente > 0)] %}
+  <div class="col-6 col-lg">
+    {% if lien %}<a href="{{ lien }}" class="stat text-decoration-none h-100 {{ 'stat-danger' if danger }}">{% else %}<div class="stat h-100">{% endif %}
+      <span class="icone-pastille ip-{{ coul }}"><i class="bi bi-{{ icone }}"></i></span>
+      <div><div class="valeur">{{ valeur }}</div><div class="libelle">{{ lib }}</div></div>
+    {% if lien %}</a>{% else %}</div>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card carte-graphique h-100">
+      <div class="card-header"><span>Signalements par semaine</span><span class="small texte-doux fw-normal">8 dernières semaines</span></div>
+      <div class="card-body"><canvas class="graphique" data-type="line" data-labels='{{ semaines.keys()|list|tojson }}' data-values='{{ semaines.values()|list|tojson }}' height="260"></canvas></div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card carte-graphique h-100">
+      <div class="card-header"><span>Niveau d'urgence</span></div>
+      <div class="card-body"><canvas class="graphique" data-type="doughnut" data-couleurs='["#94a3b8","#0ea5e9","#f97316","#e11d48"]' data-labels='{{ par_urgence.keys()|list|tojson }}' data-values='{{ par_urgence.values()|list|tojson }}' height="260"></canvas></div>
+    </div>
+  </div>
+  <div class="col-xl-6">
+    <div class="card carte-graphique h-100">
+      <div class="card-header"><span>Types de situations</span></div>
+      <div class="card-body"><canvas class="graphique" data-type="bar" data-horizontal="1" data-labels='{{ par_cat.keys()|list|tojson }}' data-values='{{ par_cat.values()|list|tojson }}' height="260"></canvas></div>
+    </div>
+  </div>
+  <div class="col-xl-6">
+    <div class="card carte-graphique h-100">
+      <div class="card-header"><span>Applications concernées</span></div>
+      <div class="card-body"><canvas class="graphique" data-type="bar" data-labels='{{ par_plateforme.keys()|list|tojson }}' data-values='{{ par_plateforme.values()|list|tojson }}' height="260"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6 col-xl-4">
+    <div class="card carte-graphique h-100">
+      <div class="card-header"><span>Statut des dossiers</span></div>
+      <div class="card-body"><canvas class="graphique" data-type="doughnut" data-labels='{{ par_statut.keys()|list|tojson }}' data-values='{{ par_statut.values()|list|tojson }}' height="240"></canvas></div>
+    </div>
+  </div>
+  <div class="col-lg-6 col-xl-4">
+    <div class="card h-100">
+      <div class="card-header">Qui signale ?</div>
+      <div class="card-body d-grid gap-3">
+        {% set tot = par_declarant.values()|sum or 1 %}
+        {% for k, v in par_declarant.items()|sort(attribute='1', reverse=true) %}
+        <div>
+          <div class="d-flex justify-content-between small fw-semibold mb-1"><span>{{ DECLARANTS.get(k, k) }}</span><span>{{ v }}</span></div>
+          <div class="jauge"><span class="bg-primaire" data-largeur="{{ (v / tot * 100)|round|int }}"></span></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card h-100">
+      <div class="card-header">Comptes par rôle</div>
+      <ul class="list-group list-group-flush">
+        {% for role, lib in ROLES.items() %}<li class="list-group-item d-flex justify-content-between small"><span>{{ lib }}</span><strong>{{ nb_utilisateurs.get(role, 0) }}</strong></li>{% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='vendor/chartjs/chart.umd.min.js') }}"></script>{% endblock %}

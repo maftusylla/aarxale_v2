@@ -1,0 +1,77 @@
+{% macro badge_urgence(u) -%}
+  {% set couleurs = {'critique': 'danger', 'elevee': 'warning', 'moyenne': 'info', 'faible': 'secondary'} %}
+  <span class="badge text-bg-{{ couleurs.get(u, 'secondary') }}">{% if u == 'critique' %}<i class="bi bi-exclamation-octagon-fill" aria-hidden="true"></i> {% endif %}{{ URGENCES.get(u, u) }}</span>
+{%- endmacro %}
+
+{# Statut : libellé traduit pour les jeunes (tl), français pour les pros #}
+{% macro badge_statut(st, traduire=false) -%}
+  {% set couleurs = {'nouveau': 'primary', 'en_analyse': 'info', 'en_cours': 'warning', 'oriente': 'success', 'clos': 'secondary'} %}
+  <span class="badge rounded-pill text-bg-{{ couleurs.get(st, 'secondary') }}">{{ tl('statut', st, STATUTS.get(st, st)) if traduire else STATUTS.get(st, st) }}</span>
+{%- endmacro %}
+
+{% macro badge_detection(niveau, score) -%}
+  {% set c = {'abusif': 'danger', 'a_verifier': 'warning', 'aucun': 'success'} %}
+  {% set l = {'abusif': 'Probablement abusif', 'a_verifier': 'À vérifier', 'aucun': 'Pas d\'indice'} %}
+  <span class="badge text-bg-{{ c.get(niveau, 'secondary') }}">{{ l.get(niveau, '—') }}{% if score is not none %} · {{ '%.2f'|format(score) }}{% endif %}</span>
+{%- endmacro %}
+
+{% macro etapes_statut(statut) -%}
+  {% set ordre = ['nouveau', 'en_analyse', 'en_cours', 'oriente', 'clos'] %}
+  {% set idx = ordre.index(statut) if statut in ordre else 0 %}
+  <ol class="etapes">
+    {% for st in ordre %}
+    <li class="{{ 'fait' if loop.index0 < idx else ('actuel' if loop.index0 == idx else '') }}" {% if loop.index0 == idx %}aria-current="step"{% endif %}>{{ tl('statut', st, STATUTS[st]) }}</li>
+    {% endfor %}
+  </ol>
+{%- endmacro %}
+
+{% macro icone_categorie(cat, classe='') -%}
+  {% set m = {'insultes': ('chat-left-dots-fill', 'rose'), 'menaces': ('exclamation-triangle-fill', 'orange'), 'humiliation': ('emoji-frown-fill', 'violet'),
+    'rumeurs': ('megaphone-fill', 'sun'), 'usurpation': ('person-badge-fill', 'blue'), 'contenu_intime': ('image-fill', 'rose'),
+    'chantage': ('cash-coin', 'orange'), 'collectif': ('people-fill', 'violet'), 'exclusion': ('person-dash-fill', 'blue'), 'autre': ('three-dots', 'teal')} %}
+  {% set c = m.get(cat, ('circle', 'teal')) %}
+  <span class="icone-pastille ip-{{ c[1] }} {{ classe }}" aria-hidden="true"><i class="bi bi-{{ c[0] }}"></i></span>
+{%- endmacro %}
+
+{# Liste de dossiers côté jeune / parent / école (libellés traduits) #}
+{% macro liste_dossiers(dossiers, vide=None) -%}
+  {% if dossiers %}
+  <ul class="list-unstyled mb-0">
+    {% for s in dossiers %}
+    <li>
+    <a href="{{ url_for('dossiers.voir', reference=s.reference) }}" class="carte-dossier">
+      {{ icone_categorie(s.categorie) }}
+      <div class="flex-grow-1 min-w-0">
+        <div class="fw-bold text-truncate">{{ tl('categorie', s.categorie, s.categorie_libelle) }}</div>
+        <div class="small texte-doux">{{ s.reference }} · {{ tl('plateforme', s.plateforme, s.plateforme) if s.plateforme else t('appli_non_precisee') }} · {{ s.cree_le|dt(false) }}</div>
+      </div>
+      <div class="text-end d-flex align-items-center gap-2">{{ badge_statut(s.statut, true) }}<i class="bi bi-chevron-right texte-doux" aria-hidden="true"></i></div>
+    </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="surface p-4 text-center">
+    <span class="icone-pastille ip-teal mb-2" aria-hidden="true"><i class="bi bi-inbox"></i></span>
+    <p class="texte-doux mb-0">{{ vide or t('aucun_dossier') }}</p>
+  </div>
+  {% endif %}
+{%- endmacro %}
+
+{# Pagination Bootstrap pour un objet Flask-SQLAlchemy Pagination #}
+{% macro pagination(p, endpoint, args) -%}
+  {% if p and p.pages > 1 %}
+  <nav aria-label="Pagination" class="mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <div class="small texte-doux">{{ p.first }}–{{ p.last }} sur {{ p.total }}</div>
+    <ul class="pagination pagination-sm mb-0">
+      <li class="page-item {{ 'disabled' if not p.has_prev }}"><a class="page-link" href="{{ url_for(endpoint, page=p.prev_num, **args) if p.has_prev else '#' }}" aria-label="Page précédente">‹</a></li>
+      {% for n in p.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+        {% if n %}
+        <li class="page-item {{ 'active' if n == p.page }}"><a class="page-link" href="{{ url_for(endpoint, page=n, **args) }}" {% if n == p.page %}aria-current="page"{% endif %}>{{ n }}</a></li>
+        {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+      {% endfor %}
+      <li class="page-item {{ 'disabled' if not p.has_next }}"><a class="page-link" href="{{ url_for(endpoint, page=p.next_num, **args) if p.has_next else '#' }}" aria-label="Page suivante">›</a></li>
+    </ul>
+  </nav>
+  {% endif %}
+{%- endmacro %}

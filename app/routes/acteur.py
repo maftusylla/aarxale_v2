@@ -1,0 +1,171 @@
+"""Espace des acteurs habilités : file de traitement, analyse, suivi, orientation."""
+from flask import Blueprint, abort, flash, redirect, render_template, request, send_file, url_for
+from flask_login import current_user
+from sqlalchemy import case
+
+from ..detection import get_detecteur
+from ..extensions import db
+from ..models import CATEGORIES, STATUTS, URGENCES, Preuve, Signalement, Structure
+from ..security import log_action, role_required
+from ..services import (
+    ajouter_suivi,
+    analyser_dossier,
+    changer_statut,
+    lire_preuve,
+    orienter,
+    suggerer_structures,
+    verifier_integrite_preuve,
+)
+
+bp = Blueprint("acteur", __name__, url_prefix="/acteur")
+
+PAR_PAGE = 25
+
+ORDRE_URGENCE = case(
+    {"critique": 0, "elevee": 1, "moyenne": 2, "faible": 3}, value=Signalement.urgence, else_=4
+)
+
+
+@bp.route("/")
+@role_required("acteur", "admin")
+def file():
+    q = Signalement.query
+    f = {k: request.args.get(k, "").strip() for k in ("statut", "urgence", "categorie", "mes", "libre", "q")}
+    if f["statut"] in STATUTS:
+        q = q.filter_by(statut=f["statut"])
+    elif f["statut"] != "tous":
+        q = q.filter(Signalement.statut != "clos")
+    if f["urgence"] in URGENCES:
+        q = q.filter_by(urgence=f["urgence"])
+    if f["categorie"] in CATEGORIES:
+        q = q.filter_by(categorie=f["categorie"])
+    if f["mes"] == "1":
+        q = q.filter_by(acteur_id=current_user.id)
+    elif f["libre"] == "1":
+        q = q.filter(Signalement.acteur_id.is_(None))
+    if f["q"]:
+        q = q.filter(Signalement.reference.ilike(f"%{f['q'][:30]}%"))
+    page = q.order_by(ORDRE_URGENCE, Signalement.cree_le.asc()).paginate(
+        page=request.args.get("page", 1, type=int), per_page=PAR_PAGE, error_out=False
+    )
+    # Filtres actifs (affichés en puces, chacune retire son propre filtre)
+    libelles = {
+        "statut": lambda v: "Tous les statuts" if v == "tous" else STATUTS.get(v),
+        "urgence": lambda v: f"Urgence : {URGENCES.get(v)}",
+        "categorie": CATEGORIES.get,
+        "mes": lambda v: "Mes dossiers",
+        "libre": lambda v: "Non assignés",
+        "q": lambda v: f"« {v} »",
+    }
+    actifs = [(k, libelles[k](v)) for k, v in f.items() if v and libelles[k](v)]
+    args = {k: v for k, v in f.items() if v}
+    compteurs = {
+        "nouveaux": Signalement.query.filter_by(statut="nouveau").count(),
+        "critiques": Signalement.query.filter(Signalement.urgence == "critique", Signalement.statut != "clos").count(),
+        "mes": Signalement.query.filter(Signalement.acteur_id == current_user.id, Signalement.statut != "clos").count(),
+        "non_assignes": Signalement.query.filter(Signalement.acteur_id.is_(None), Signalement.statut != "clos").count(),
+    }
+    return render_template("acteur/file.html", dossiers=page.items, page=page, f=f, args=args,
+                           actifs=actifs, compteurs=compteurs)
+
+
+def _charger(reference):
+    return Signalement.query.filter_by(reference=reference).first_or_404()
+
+
+@bp.route("/dossier/<reference>", methods=["GET", "POST"])
+@role_required("acteur", "admin")
+def dossier(reference):
+    s = _charger(reference)
+    if request.method == "POST":
+        action = request.form.get("action")
+        try:
+            if action == "prendre":
+                s.acteur_id = current_user.id
+                if s.statut == "nouveau":
+                    changer_statut(s, "en_analyse", current_user, "Ton dossier est pris en charge par un acteur habilité.")
+                else:
+                    log_action("dossier_assigne", "signalement", s.id, s.reference, commit=False)
+                    db.session.commit()
+                flash("Dossier pris en charge.", "success")
+            elif action == "statut":
+                changer_statut(s, request.form.get("statut"), current_user, request.form.get("commentaire"))
+                flash("Statut mis à jour.", "success")
+            elif action == "note":
+                ajouter_suivi(s, request.form.get("contenu"), current_user, "note", False, "note_interne")
+                flash("Note interne ajoutée (invisible pour le déclarant).", "success")
+            elif action == "message":
+                ajouter_suivi(s, request.form.get("contenu"), current_user, "message", True)
+                flash("Message envoyé au déclarant.", "success")
+            elif action == "orienter":
+                st = db.session.get(Structure, request.form.get("structure_id", type=int) or 0)
+                if not st:
+                    raise ValueError("Choisis une structure.")
+                orienter(s, st, current_user, request.form.get("message"))
+                flash(f"Dossier orienté vers {st.nom}.", "success")
+            elif action == "urgence":
+                niveau = request.form.get("urgence")
+                if niveau not in URGENCES:
+                    raise ValueError("Niveau inconnu.")
+                ancien = s.urgence
+                s.urgence = niveau
+                s.urgence_manuelle = True
+                ajouter_suivi(s, f"Urgence réévaluée manuellement : {URGENCES[ancien]} → {URGENCES[niveau]}.",
+                              current_user, "note", False, "urgence_modifiee")
+                flash("Niveau d'urgence modifié.", "success")
+            elif action == "reanalyser":
+                analyser_dossier(s)
+                log_action("dossier_reanalyse", "signalement", s.id, s.reference)
+                flash("Analyse relancée.", "info")
+            else:
+                abort(400)
+        except ValueError as e:
+            flash(str(e), "danger")
+        return redirect(url_for("acteur.dossier", reference=s.reference))
+
+    log_action("dossier_consulte", "signalement", s.id, s.reference)
+    integrite = {p.id: verifier_integrite_preuve(p) for p in s.preuves}
+    return render_template(
+        "acteur/dossier.html",
+        s=s,
+        det=s.detection,
+        suggestions=suggerer_structures(s),
+        structures=Structure.query.filter_by(actif=True).order_by(Structure.type, Structure.nom).all(),
+        integrite=integrite,
+        alteres=[p for p in s.preuves if not integrite[p.id]],
+    )
+
+
+@bp.route("/preuve/<int:preuve_id>")
+@role_required("acteur", "admin")
+def preuve(preuve_id):
+    p = db.session.get(Preuve, preuve_id) or abort(404)
+    if p.type != "fichier":
+        abort(404)
+    flux, integre = lire_preuve(p)
+    log_action("preuve_consultee", "preuve", p.id, f"{p.signalement.reference} integre={integre}")
+    if not integre:
+        flash("ATTENTION : l'empreinte de ce fichier ne correspond plus à celle enregistrée au dépôt.", "danger")
+    telecharger = request.args.get("telecharger") == "1"
+    affichable = p.mime.startswith(("image/", "video/", "audio/")) or p.mime in ("application/pdf", "text/plain")
+    return send_file(flux, mimetype=p.mime, as_attachment=telecharger or not affichable, download_name=p.nom_original)
+
+
+@bp.route("/dossier/<reference>/rapport")
+@role_required("acteur", "admin")
+def rapport(reference):
+    s = _charger(reference)
+    log_action("rapport_genere", "signalement", s.id, s.reference)
+    integrite = {p.id: verifier_integrite_preuve(p) for p in s.preuves}
+    return render_template("acteur/rapport.html", s=s, det=s.detection, integrite=integrite)
+
+
+@bp.route("/analyse", methods=["GET", "POST"])
+@role_required("acteur", "admin")
+def analyse():
+    """Outil de test de la détection (texte non enregistré)."""
+    resultat, texte = None, ""
+    if request.method == "POST":
+        texte = (request.form.get("texte") or "")[:3000]
+        resultat = get_detecteur().analyser(texte)
+    return render_template("acteur/analyse.html", resultat=resultat, texte=texte, modele=get_detecteur().modele_disponible)

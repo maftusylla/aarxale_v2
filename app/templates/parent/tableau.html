@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Espace parent{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <h1 class="h3 fw-bold mb-0">Espace parent</h1>
+  <a href="{{ url_for('dossiers.nouveau') }}" class="btn btn-primary"><i class="bi bi-megaphone-fill"></i> Signaler une situation</a>
+</div>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <h2 class="h5 fw-bold">Dossiers partagés par mes enfants</h2>
+    {{ m.liste_dossiers(partages, "Aucun dossier partagé.") }}
+    {% if nb_non_partages %}
+    <p class="small text-muted mt-2"><i class="bi bi-info-circle"></i> {{ nb_non_partages }} autre(s) dossier(s) existe(nt) mais votre enfant a choisi de ne pas les partager. Parlez-en avec lui, sans pression.</p>
+    {% endif %}
+    <h2 class="h5 fw-bold mt-4">Mes signalements</h2>
+    {{ m.liste_dossiers(mes_signalements, "Vous n'avez fait aucun signalement.") }}
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow-sm mb-4">
+      <div class="card-body">
+        <h2 class="h6 fw-bold"><i class="bi bi-people"></i> Mes enfants</h2>
+        {% for e in enfants %}
+        <div class="small"><i class="bi bi-person"></i> {{ e.pseudonyme }} · {{ e.tranche_age }}</div>
+        {% else %}
+        <p class="small text-muted">Aucun compte lié.</p>
+        {% endfor %}
+        <form method="post" action="{{ url_for('parent.lier') }}" class="mt-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="form-label small">Code de liaison affiché dans l'espace de votre enfant</label>
+          <div class="input-group">
+            <input name="code" class="form-control text-uppercase" required maxlength="12">
+            <button class="btn btn-outline-primary">Lier</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h2 class="h6 fw-bold">Conseils pour les parents</h2>
+        {% for r in ressources %}<div><a href="{{ url_for('public.ressource', slug=r.slug) }}" class="small">{{ r.titre }}</a></div>{% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

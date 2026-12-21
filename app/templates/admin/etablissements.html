@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Établissements{% endblock %}
+{% block body_class %}espace-pro{% endblock %}
+{% block content %}
+<h1 class="h4 fw-bold mb-3">Établissements scolaires</h1>
+<div class="row g-4">
+  <div class="col-lg-8">
+    <table class="table table-sm card shadow-sm">
+      <thead class="table-light"><tr><th>Nom</th><th>Type</th><th>Commune</th><th>Région</th></tr></thead>
+      <tbody>{% for e in etablissements %}<tr><td>{{ e.nom }}</td><td>{{ e.type }}</td><td>{{ e.commune }}</td><td>{{ e.region }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </div>
+  <div class="col-lg-4">
+    <form method="post" class="card card-body shadow-sm">
+      <h2 class="h6 fw-bold">Ajouter</h2>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input name="nom" class="form-control form-control-sm mb-2" placeholder="Nom" required>
+      <input name="type" class="form-control form-control-sm mb-2" placeholder="Type (CEM, Lycée…)">
+      <input name="commune" class="form-control form-control-sm mb-2" placeholder="Commune">
+      <input name="region" class="form-control form-control-sm mb-2" placeholder="Région">
+      <button class="btn btn-sm btn-primary">Ajouter</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}{{ t('inscription') }}{% endblock %}
+{% block content %}
+<div class="auth-cadre mx-auto mw-1080">
+  {% with titre="Un espace à toi, protégé.", texte="Suis tes signalements, échange avec une personne formée et décide toi-même qui peut voir tes dossiers." %}
+    {% include "partials/auth_visuel.html" %}
+  {% endwith %}
+  <div class="auth-form">
+    <h1 class="h2 fw-bold mb-1">{{ t('inscription') }}</h1>
+    <p class="texte-doux mb-4">Déjà inscrit(e) ? <a href="{{ url_for('auth.login') }}">{{ t('connexion') }}</a></p>
+    <form method="post" id="form-inscription">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-label">Je suis…</div>
+      <div class="row g-2 mb-3">
+        {% for val, lib, ic, coul in [('mineur', 'Un(e) jeune', 'emoji-smile', 'teal'), ('parent', 'Un parent', 'house-heart', 'violet'), ('ecole', 'Un établissement', 'mortarboard', 'blue'), ('acteur', 'Un professionnel', 'briefcase', 'orange')] %}
+        <div class="col-6">
+          <input type="radio" class="btn-check" name="role" id="role-{{ val }}" value="{{ val }}" {{ 'checked' if form.get('role', 'mineur') == val }}>
+          <label class="tuile tuile-compacte py-2" for="role-{{ val }}"><span class="icone-pastille ip-{{ coul }} ip-sm" aria-hidden="true"><i class="bi bi-{{ ic }}"></i></span>{{ lib }}</label>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="rassurance mb-3" data-pour="mineur"><i class="bi bi-incognito"></i><span>Pas besoin de ton vrai nom ni de ton e-mail. Choisis un <strong>pseudonyme</strong> qui ne permet pas de te reconnaître.</span></div>
+      <div class="alert alert-warning small py-2" data-pour="ecole acteur"><i class="bi bi-hourglass-split me-1"></i>Ce compte sera <strong>activé après vérification</strong> par un administrateur.</div>
+
+      <div class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label" for="pseudo">Pseudonyme</label>
+          <input name="pseudonyme" id="pseudo" class="form-control" required value="{{ form.get('pseudonyme', '') }}" autocomplete="username" placeholder="ex. etoile221">
+        </div>
+        <div class="col-md-6" data-pour="mineur">
+          <label class="form-label" for="age">{{ t('f_age') }}</label>
+          <select name="tranche_age" id="age" class="form-select">
+            <option value="">—</option>
+            {% for a in TRANCHES_AGE %}<option {{ 'selected' if form.get('tranche_age') == a }}>{{ a }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6" data-pour="parent ecole acteur">
+          <label class="form-label" for="nom">Nom affiché</label>
+          <input name="nom_affiche" id="nom" class="form-control" value="{{ form.get('nom_affiche', '') }}">
+        </div>
+        <div class="col-12" data-pour="parent ecole acteur">
+          <label class="form-label" for="email">E-mail</label>
+          <input name="email" id="email" type="email" class="form-control" value="{{ form.get('email', '') }}" autocomplete="email">
+        </div>
+        <div class="col-12" data-pour="mineur ecole">
+          <label class="form-label" for="etab">Établissement <span class="texte-doux fw-normal" data-pour="mineur">(facultatif)</span></label>
+          <select name="etablissement_id" id="etab" class="form-select">
+            <option value="">—</option>
+            {% for e in etablissements %}<option value="{{ e.id }}" {{ 'selected' if form.get('etablissement_id')|string == e.id|string }}>{{ e.nom }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="mdp1">Mot de passe</label>
+          <input name="mot_de_passe" id="mdp1" type="password" class="form-control" required minlength="8" autocomplete="new-password">
+          <div class="jauge mt-2" aria-hidden="true"><span id="force-mdp"></span></div>
+          <div class="form-text" id="force-libelle">8 caractères minimum, lettres et chiffres.</div>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label" for="mdp2">Confirmation</label>
+          <input name="confirmation" id="mdp2" type="password" class="form-control" required autocomplete="new-password">
+        </div>
+      </div>
+      <div class="form-check my-4">
+        <input class="form-check-input" type="checkbox" name="accepte" value="1" id="accepte" required>
+        <label class="form-check-label small" for="accepte">J'ai lu les <a href="{{ url_for('public.confidentialite') }}" target="_blank">règles de confidentialité</a>.</label>
+      </div>
+      <button class="btn btn-primary btn-lg w-100">{{ t('inscription') }}</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

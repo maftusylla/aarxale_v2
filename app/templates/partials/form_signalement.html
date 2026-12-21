@@ -1,0 +1,205 @@
+{# Parcours de signalement en 3 étapes (amélioration progressive : sans JS, tout s'affiche sur une page).
+   Variables : form, mode ('public'|'mineur'|'parent'|'ecole'), etablissements, enfants #}
+{% set icones_cat = {
+  'insultes': ('chat-left-dots-fill', 'rose'), 'menaces': ('exclamation-triangle-fill', 'orange'),
+  'humiliation': ('emoji-frown-fill', 'violet'), 'rumeurs': ('megaphone-fill', 'sun'),
+  'usurpation': ('person-badge-fill', 'blue'), 'contenu_intime': ('image-fill', 'rose'),
+  'chantage': ('cash-coin', 'orange'), 'collectif': ('people-fill', 'violet'),
+  'exclusion': ('person-dash-fill', 'blue'), 'autre': ('three-dots', 'teal'),
+} %}
+{% set icones_plateforme = {'WhatsApp': 'whatsapp', 'TikTok': 'tiktok', 'Facebook': 'facebook', 'Instagram': 'instagram',
+  'Snapchat': 'snapchat', 'Telegram': 'telegram', 'SMS / appels': 'phone', 'Jeu en ligne': 'controller', 'Autre': 'globe'} %}
+
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+<div class="stepper js-only" aria-hidden="true">
+  {% for n, lib in [(1, t('etape_1')), (2, t('etape_2')), (3, t('etape_3'))] %}
+  <div class="stepper-etape {{ 'actif' if n == 1 }}" data-indicateur="{{ n }}" data-titre="{{ lib }}">
+    <div class="stepper-barre"></div>
+    <div class="stepper-libelle"><span class="d-none d-sm-inline">{{ n }}. </span>{{ lib }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+{# ------------------------------------------------------------- ÉTAPE 1 #}
+<section class="etape-form actif" data-etape="1">
+  <div class="carte-alerte mb-4">
+    <div class="form-check form-switch d-flex align-items-center gap-3 ps-0 mb-0">
+      <input class="form-check-input ms-0 flex-none" type="checkbox" role="switch" name="danger_immediat" value="1" id="danger" {{ 'checked' if form.get('danger_immediat') }}>
+      <label class="form-check-label fw-bold" for="danger">{{ t('f_danger') }}</label>
+    </div>
+    <div class="mt-3 d-none" id="danger-aide">
+      <div class="d-flex flex-wrap gap-2">
+        <a href="tel:116" class="btn btn-danger"><i class="bi bi-telephone-fill me-1" aria-hidden="true"></i> {{ t('tel_116') }}</a>
+        <a href="tel:17" class="btn btn-outline-danger"><i class="bi bi-telephone me-1" aria-hidden="true"></i> {{ t('tel_17') }}</a>
+      </div>
+      <div class="small mt-2">{{ t('danger_appelle') }}</div>
+    </div>
+  </div>
+
+  {% if mode == 'public' %}
+  <div class="mb-4" role="radiogroup" aria-labelledby="lbl-declarant">
+    <div class="form-label" id="lbl-declarant">{{ t('qui_signale') }}</div>
+    <div class="d-flex flex-wrap gap-2">
+      {% for val, lib, ic in [('victime', t('decl_victime'), 'person'), ('parent', t('decl_parent'), 'house-heart'), ('temoin', t('decl_temoin'), 'eye')] %}
+      <input type="radio" class="btn-check" name="declarant_type" id="decl-{{ val }}" value="{{ val }}" {{ 'checked' if form.get('declarant_type', 'victime') == val }}>
+      <label class="puce-choix" for="decl-{{ val }}"><i class="bi bi-{{ ic }}" aria-hidden="true"></i>{{ lib }}</label>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  {% if mode == 'parent' %}
+  <div class="mb-4">
+    <label class="form-label" for="enfant">Pour quel enfant ?</label>
+    <select name="enfant_id" id="enfant" class="form-select">
+      {% for e in enfants %}<option value="{{ e.id }}" {{ 'selected' if form.get('enfant_id')|string == e.id|string }}>{{ e.pseudonyme }} ({{ e.tranche_age }})</option>{% endfor %}
+      <option value="">Un enfant qui n'a pas de compte</option>
+    </select>
+  </div>
+  {% endif %}
+
+  <h2 class="etape-titre mb-1" tabindex="-1" id="titre-etape-1">{{ t('f_quoi') }}</h2>
+  <p class="texte-doux mb-3">{{ t('etape_1_aide') }}</p>
+  <div class="row g-2 mb-3" role="radiogroup" aria-labelledby="titre-etape-1" aria-describedby="err-categorie">
+    {% for val, lib in CATEGORIES.items() %}
+    {% set ic = icones_cat.get(val, ('circle', 'teal')) %}
+    <div class="col-12 col-md-6">
+      <input type="radio" class="btn-check" name="categorie" id="cat-{{ val }}" value="{{ val }}" required data-libelle="{{ tl('categorie', val, lib) }}" {{ 'checked' if form.get('categorie') == val }}>
+      <label class="tuile" for="cat-{{ val }}">
+        <span class="icone-pastille ip-{{ ic[1] }}" aria-hidden="true"><i class="bi bi-{{ ic[0] }}"></i></span>
+        <span>{{ tl('categorie', val, lib) }}<small>{{ tl('categorie_aide', val) }}</small></span>
+      </label>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="invalid-feedback d-block d-none" data-erreur="categorie" id="err-categorie" role="alert">{{ t('err_categorie') }}</div>
+
+  <div class="form-check mt-3">
+    <input class="form-check-input" type="checkbox" name="contenu_intime" value="1" id="intime" {{ 'checked' if form.get('contenu_intime') }}>
+    <label class="form-check-label" for="intime">{{ t('f_intime') }}</label>
+  </div>
+</section>
+
+{# ------------------------------------------------------------- ÉTAPE 2 #}
+<section class="etape-form" data-etape="2">
+  <h2 class="etape-titre mb-3" tabindex="-1">{{ t('etape_2') }}</h2>
+
+  <div class="mb-4" role="radiogroup" aria-labelledby="lbl-plateforme">
+    <div class="form-label" id="lbl-plateforme">{{ t('f_ou') }}</div>
+    <div class="d-flex flex-wrap gap-2">
+      {% for p in PLATEFORMES %}
+      <input type="radio" class="btn-check" name="plateforme" id="pf-{{ loop.index }}" value="{{ p }}" {{ 'checked' if form.get('plateforme') == p }}>
+      <label class="puce-choix" for="pf-{{ loop.index }}"><i class="bi bi-{{ icones_plateforme.get(p, 'globe') }}" aria-hidden="true"></i>{{ tl('plateforme', p, p) }}</label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-12" role="radiogroup" aria-labelledby="lbl-frequence">
+      <div class="form-label" id="lbl-frequence">{{ t('f_freq') }}</div>
+      <div class="d-flex flex-wrap gap-2">
+        {% for k, v in FREQUENCES.items() %}
+        <input type="radio" class="btn-check" name="frequence" id="fq-{{ k }}" value="{{ k }}" {{ 'checked' if form.get('frequence') == k }}>
+        <label class="puce-choix" for="fq-{{ k }}">{{ tl('frequence', k, v) }}</label>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="col-md-6">
+      <label class="form-label" for="date_faits">{{ t('f_quand') }}</label>
+      <input type="date" name="date_faits" id="date_faits" class="form-control" value="{{ form.get('date_faits', '') }}">
+    </div>
+  </div>
+
+  <div class="mb-4" role="radiogroup" aria-labelledby="lbl-auteur">
+    <div class="form-label" id="lbl-auteur">{{ t('f_qui') }}</div>
+    <div class="d-flex flex-wrap gap-2">
+      {% for k, v in AUTEUR_TYPES.items() %}
+      <input type="radio" class="btn-check" name="auteur_type" id="at-{{ k }}" value="{{ k }}" {{ 'checked' if form.get('auteur_type', 'inconnu') == k }}>
+      <label class="puce-choix" for="at-{{ k }}">{{ tl('auteur', k, v) }}</label>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% if mode in ('public', 'ecole', 'parent') %}
+  <div class="row g-3 mb-4">
+    <div class="col-md-6">
+      <label class="form-label" for="age">{{ t('age_victime') }}</label>
+      <select name="victime_tranche_age" id="age" class="form-select">
+        <option value="">—</option>
+        {% for a in TRANCHES_AGE %}<option value="{{ a }}" {{ 'selected' if form.get('victime_tranche_age') == a }}>{{ tl('age', a, a) }}</option>{% endfor %}
+      </select>
+    </div>
+    {% if mode == 'public' %}
+    <div class="col-md-6">
+      <label class="form-label" for="etab">{{ t('etablissement') }} <span class="texte-doux fw-normal">({{ t('facultatif') }})</span></label>
+      <select name="etablissement_id" id="etab" class="form-select">
+        <option value="">—</option>
+        {% for e in etablissements %}<option value="{{ e.id }}" {{ 'selected' if form.get('etablissement_id')|string == e.id|string }}>{{ e.nom }}</option>{% endfor %}
+      </select>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <div class="mb-4">
+    <label class="form-label" for="description">{{ t('f_desc') }} <span class="text-danger" aria-hidden="true">*</span></label>
+    <textarea name="description" id="description" rows="5" class="form-control" required minlength="10" maxlength="5000"
+              aria-describedby="aide-description err-description" placeholder="{{ t('desc_exemple') }}">{{ form.get('description', '') }}</textarea>
+    <div class="d-flex justify-content-between gap-3 form-text"><span id="aide-description">{{ t('f_desc_aide') }}</span><span data-compteur="description" class="text-nowrap" aria-hidden="true"></span></div>
+    <div class="invalid-feedback" id="err-description">{{ t('err_description') }}</div>
+  </div>
+
+  <div class="mb-2">
+    <label class="form-label" for="messages_colles">{{ t('f_messages') }}</label>
+    <textarea name="messages_colles" id="messages_colles" rows="3" class="form-control" maxlength="5000" placeholder="{{ t('messages_exemple') }}">{{ form.get('messages_colles', '') }}</textarea>
+  </div>
+</section>
+
+{# ------------------------------------------------------------- ÉTAPE 3 #}
+<section class="etape-form" data-etape="3">
+  <h2 class="etape-titre mb-3" tabindex="-1">{{ t('etape_3') }}</h2>
+
+  <label class="zone-depot d-block mb-4" id="zone-depot">
+    <span class="icone-pastille ip-teal mb-2" aria-hidden="true"><i class="bi bi-cloud-arrow-up-fill"></i></span>
+    <div class="fw-bold">{{ t('f_preuve') }}</div>
+    <div class="small texte-doux" id="aide-preuves">{{ t('preuve_aide') }}</div>
+    <input type="file" name="preuves" class="form-control" multiple accept="image/*,application/pdf,text/plain,video/mp4,audio/*" id="champ-preuves"
+           aria-describedby="aide-preuves liste-fichiers" data-max-octets="10000000" data-msg-trop-lourd="{{ t('trop_lourd') }}">
+    <div class="small fw-semibold mt-2" id="liste-fichiers" aria-live="polite"></div>
+  </label>
+
+  {% if mode == 'mineur' %}
+  <div class="surface p-3 mb-4">
+    <div class="fw-bold mb-1"><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ t('qui_voit') }}</div>
+    <div class="small texte-doux mb-2">{{ t('qui_voit_aide') }}</div>
+    <div class="form-check form-switch">
+      <input class="form-check-input" type="checkbox" name="partage_parents" value="1" id="pp" {{ 'checked' if form.get('partage_parents') }}>
+      <label class="form-check-label" for="pp">{{ t('voir_parents') }}</label>
+    </div>
+    <div class="form-check form-switch">
+      <input class="form-check-input" type="checkbox" name="partage_ecole" value="1" id="pe" {{ 'checked' if form.get('partage_ecole') }}>
+      <label class="form-check-label" for="pe">{{ t('voir_ecole') }}</label>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="recap mb-3 js-only">
+    <div class="fw-bold mb-2">{{ t('recap') }}</div>
+    <dl class="row mb-0 small">
+      <dt class="col-sm-4">{{ t('recap_situation') }}</dt><dd class="col-sm-8" data-recap="categorie">—</dd>
+      <dt class="col-sm-4">{{ t('recap_appli') }}</dt><dd class="col-sm-8" data-recap="plateforme">—</dd>
+      <dt class="col-sm-4">{{ t('recap_frequence') }}</dt><dd class="col-sm-8" data-recap="frequence">—</dd>
+      <dt class="col-sm-4">{{ t('recap_recit') }}</dt><dd class="col-sm-8 texte-preserve" data-recap="description">—</dd>
+    </dl>
+  </div>
+
+  <div class="rassurance"><i class="bi bi-shield-lock-fill fs-5" aria-hidden="true"></i><span>{{ t('confidentiel') }}</span></div>
+</section>
+
+<div class="visually-hidden" aria-live="polite" id="annonce-etape" data-modele="{{ t('etape_x_sur_y') }}"></div>
+<div class="navigation-etapes">
+  <button type="button" class="btn btn-soft js-only invisible" data-action="precedent"><i class="bi bi-arrow-left me-1"></i>{{ t('precedent') }}</button>
+  <button type="button" class="btn btn-primary btn-lg js-only" data-action="suivant">{{ t('suivant') }}<i class="bi bi-arrow-right ms-2"></i></button>
+  <button type="submit" class="btn btn-accent btn-lg" data-action="envoyer" data-libelle-envoi="{{ t('envoi_en_cours') }}"><i class="bi bi-send-fill me-2"></i>{{ t('envoyer') }}</button>
+</div>

@@ -1,0 +1,12 @@
+<div class="auth-visuel d-none d-lg-flex">
+  <div>
+    <div class="pastilles-confiance mb-4">
+      <span><i class="bi bi-incognito" aria-hidden="true"></i>{{ t('conf_anonyme') }}</span>
+      <span><i class="bi bi-lock-fill" aria-hidden="true"></i>{{ t('conf_chiffre') }}</span>
+    </div>
+    <h2 class="h3">{{ titre }}</h2>
+    <p class="mb-0 texte-sur-sombre">{{ texte }}</p>
+  </div>
+  <img src="{{ url_for('static', filename='img/hero.svg') }}" alt="" class="hero-illustration my-4">
+  <div class="small texte-sur-sombre-2"><i class="bi bi-telephone-fill me-1" aria-hidden="true"></i>{{ t('danger_bandeau') }}</div>
+</div>

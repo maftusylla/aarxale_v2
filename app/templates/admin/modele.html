@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Modèle de détection{% endblock %}
+{% block body_class %}espace-pro{% endblock %}
+{% block content %}
+<h1 class="h4 fw-bold mb-3">Modèle de détection</h1>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card card-body shadow-sm">
+      <div class="mb-2">État : {% if modele_present %}<span class="badge text-bg-success">Modèle entraîné</span>{% else %}<span class="badge text-bg-warning">Non entraîné (lexique seul)</span>{% endif %}</div>
+      <div class="small text-muted mb-3">Corpus : {{ taille_corpus }} messages annotés (<code>app/detection/data/corpus_demo.csv</code>).</div>
+      <form method="post" class="d-grid gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button name="action" value="entrainer" class="btn btn-primary">Entraîner sur tout le corpus</button>
+        <button name="action" value="evaluer" class="btn btn-outline-primary">Lancer l'évaluation</button>
+      </form>
+      <p class="small text-muted mt-3 mb-0">Pour améliorer le modèle, enrichissez le corpus CSV (colonnes <code>texte;label;langue;categorie</code>) puis réentraînez.</p>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card card-body shadow-sm rapport-md">
+      {% if rapport_md %}{{ rapport_md|markdown }}{% else %}<p class="text-muted mb-0">Aucune évaluation pour l'instant.</p>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

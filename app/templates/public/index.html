@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}{{ t('accueil') }}{% endblock %}
+{% block content %}
+{% set couleurs_public = {'mineur': ('teal', 'emoji-smile'), 'parent': ('violet', 'house-heart'), 'ecole': ('blue', 'mortarboard'), 'tous': ('orange', 'shield-check')} %}
+
+<section class="hero p-4 p-md-5 mb-5">
+  <div class="row align-items-center g-5 py-lg-3">
+    <div class="col-lg-7">
+      <div class="pastilles-confiance mb-4">
+        <span><i class="bi bi-incognito"></i>{{ t('conf_anonyme') }}</span>
+        <span><i class="bi bi-lock-fill"></i>{{ t('conf_chiffre') }}</span>
+        <span><i class="bi bi-gift-fill"></i>{{ t('conf_gratuit') }}</span>
+        <span><i class="bi bi-translate"></i>{{ t('conf_langues') }}</span>
+      </div>
+      <h1>{{ t('hero_titre_1') }}<br><em>{{ t('hero_titre_em') }}</em></h1>
+      <p class="lead mt-3 mb-4">{{ t('hero_texte') }}</p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('public.signaler') }}" class="btn btn-accent btn-lg"><i class="bi bi-megaphone-fill me-2" aria-hidden="true"></i>{{ t('sans_compte') }}</a>
+        <a href="{{ url_for('auth.register') }}" class="btn btn-ghost-light btn-lg">{{ t('inscription') }}</a>
+      </div>
+      <a class="d-inline-block mt-3 link-light small fw-semibold" href="{{ url_for('public.suivi') }}"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ t('suivre') }}</a>
+    </div>
+    <div class="col-lg-5 text-center d-none d-md-block">
+      <img src="{{ url_for('static', filename='img/hero.svg') }}" alt="" class="hero-illustration" width="440" height="420">
+    </div>
+  </div>
+</section>
+
+<section class="mb-5 pb-lg-3">
+  <div class="text-center mb-5">
+    <div class="eyebrow mb-2">{{ t('cm_eyebrow') }}</div>
+    <h2 class="section-titre">{{ t('cm_titre') }}</h2>
+  </div>
+  <div class="row g-4">
+    {% for n, icone, coul, titre, texte in [
+        (1, 'chat-heart-fill', 'orange', t('cm_1_t'), t('cm_1')),
+        (2, 'person-check-fill', 'teal', t('cm_2_t'), t('cm_2')),
+        (3, 'signpost-split-fill', 'violet', t('cm_3_t'), t('cm_3'))] %}
+    <div class="col-md-4 position-relative">
+      <div class="surface etape-carte">
+        <span class="etape-num" aria-hidden="true">{{ n }}</span>
+        <span class="icone-pastille ip-{{ coul }} mb-3 mt-2" aria-hidden="true"><i class="bi bi-{{ icone }}"></i></span>
+        <h3 class="h5 fw-bold">{{ titre }}</h3>
+        <p class="texte-doux mb-0">{{ texte }}</p>
+      </div>
+      {% if not loop.last %}<i class="bi bi-chevron-right connecteur" aria-hidden="true"></i>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="row g-4 mb-5">
+  <div class="col-lg-8">
+    <div class="d-flex justify-content-between align-items-end mb-3">
+      <div>
+        <div class="eyebrow mb-1">{{ t('conseils_titre') }}</div>
+        <h2 class="section-titre mb-0">{{ t('prevention') }}</h2>
+      </div>
+      <a href="{{ url_for('public.prevention') }}" class="fw-semibold">{{ t('tout_voir') }} <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="row g-3">
+      {% for r in ressources %}
+      {% set c = couleurs_public.get(r.public, ('teal', 'book')) %}
+      <div class="col-md-4">
+        <a href="{{ url_for('public.ressource', slug=r.slug) }}" class="card h-100 text-decoration-none carte-ressource public-{{ r.public }}">
+          <div class="card-body d-flex flex-column p-4">
+            <span class="icone-pastille ip-{{ c[0] }} mb-3" aria-hidden="true"><i class="bi bi-{{ c[1] }}"></i></span>
+            <h3 class="h6 fw-bold">{{ r.titre }}</h3>
+            <p class="small texte-doux flex-grow-1">{{ r.resume }}</p>
+            <span class="lire" aria-hidden="true">{{ t('lire') }} →</span>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="col-lg-4">
+    <div class="carte-urgence-accueil p-4 h-100 d-flex flex-column">
+      <span class="icone-pastille ip-rose mb-3" aria-hidden="true"><i class="bi bi-telephone-fill"></i></span>
+      <h2 class="h4 fw-bold">{{ t('urg_titre') }}</h2>
+      <p class="texte-doux">{{ t('urg_texte') }}</p>
+      <div class="d-flex gap-4 my-2">
+        <a href="tel:116" class="text-decoration-none"><div class="numero-urgence">116</div><div class="small fw-semibold text-body">{{ t('ecoute_enfants') }}</div></a>
+        <a href="tel:17" class="text-decoration-none"><div class="numero-urgence">17</div><div class="small fw-semibold text-body">{{ t('police') }}</div></a>
+      </div>
+      <a href="{{ url_for('public.urgence') }}" class="btn btn-outline-danger mt-auto">{{ t('urgence') }}</a>
+    </div>
+  </div>
+</section>
+
+<section class="bande-pro p-4 p-lg-5 d-flex flex-wrap align-items-center justify-content-between gap-4">
+  <div class="d-flex gap-3 align-items-start mw-640">
+    <span class="icone-pastille ip-violet" aria-hidden="true"><i class="bi bi-people-fill"></i></span>
+    <div>
+      <h2 class="h4 fw-bold mb-1">{{ t('pro_titre') }}</h2>
+      <p class="texte-doux mb-0">{{ t('pro_texte') }}</p>
+    </div>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('auth.register') }}" class="btn btn-primary">{{ t('inscription') }}</a>
+    <a href="{{ url_for('public.prevention', pour='parent') }}" class="btn btn-outline-primary">{{ t('guides') }}</a>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Confidentialité et données{% endblock %}
+{% block content %}
+<article class="mx-auto mw-760">
+  <h1 class="h3 fw-bold">Confidentialité et protection des données</h1>
+  <p>AarXale traite des données concernant des mineurs. Le prototype applique les principes de la loi n° 2008-12 du 25 janvier 2008 relative à la protection des données à caractère personnel.</p>
+  <h2 class="h5 fw-bold mt-4">Ce que nous collectons</h2>
+  <ul>
+    <li><strong>Jeunes :</strong> un pseudonyme, une tranche d'âge, éventuellement l'établissement. Pas de nom, pas de numéro de téléphone, pas d'e-mail.</li>
+    <li><strong>Signalements anonymes :</strong> aucune donnée d'identité ; une référence et un code de suivi (le code n'est conservé que sous forme hachée).</li>
+    <li><strong>Adultes (parents, établissements, acteurs) :</strong> un pseudonyme, un e-mail et un nom d'affichage.</li>
+  </ul>
+  <h2 class="h5 fw-bold mt-4">Comment nous les protégeons</h2>
+  <ul>
+    <li>Descriptions, messages et preuves sont <strong>chiffrés</strong> au repos ; les fichiers de preuve ne sont jamais accessibles par une adresse publique.</li>
+    <li>Chaque preuve reçoit une <strong>empreinte SHA-256</strong> au dépôt, qui permet de vérifier qu'elle n'a pas été modifiée.</li>
+    <li>Seuls les <strong>acteurs habilités</strong>, validés par l'administrateur, accèdent aux dossiers. Le jeune décide si ses parents ou son établissement peuvent voir un dossier.</li>
+    <li>Chaque consultation et chaque action sont inscrites dans un <strong>journal d'audit</strong> infalsifiable (entrées chaînées).</li>
+    <li>Les dossiers clôturés sont <strong>supprimés</strong> à l'issue de la durée de conservation.</li>
+  </ul>
+  <h2 class="h5 fw-bold mt-4">Détection automatique</h2>
+  <p>Un outil analyse <em>uniquement</em> les textes que tu choisis d'envoyer, pour aider les acteurs à traiter d'abord les situations les plus graves. Il ne lit pas tes conversations et ne prend aucune décision seul : une personne examine toujours le dossier.</p>
+</article>
+{% endblock %}

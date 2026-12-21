@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ t('suivre') }}{% endblock %}
+{% block content %}
+<div class="mx-auto mw-460">
+  <h1 class="h3 fw-bold">{{ t('suivre') }}</h1>
+  <p class="texte-doux">{{ t('suivi_aide') }}</p>
+  <form method="post" class="card card-body shadow-sm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="form-label" for="suivi-reference">{{ t('reference') }}</label>
+    <input name="reference" id="suivi-reference" class="form-control mb-3 text-uppercase" placeholder="AX-2026-XXXXXX" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <label class="form-label" for="suivi-code">{{ t('code_secret') }}</label>
+    <div class="input-group mb-3">
+      <input name="code" id="suivi-code" type="password" class="form-control text-uppercase" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button class="btn btn-outline-secondary" type="button" data-afficher="suivi-code" aria-label="Afficher ou masquer le code"><i class="bi bi-eye" aria-hidden="true"></i></button>
+    </div>
+    <button class="btn btn-primary">{{ t('ouvrir_dossier') }}</button>
+  </form>
+</div>
+{% endblock %}
