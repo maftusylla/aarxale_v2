@@ -147,3 +147,22 @@ def test_url_postgresql_utilise_psycopg2():
     assert url_base_de_donnees("postgres://" + base) == "postgresql+psycopg2://" + base
     assert url_base_de_donnees("postgresql+psycopg2://" + base) == "postgresql+psycopg2://" + base
     assert url_base_de_donnees("sqlite:///x.db") == "sqlite:///x.db"
+
+
+def test_csrf_https_accepte_un_formulaire_du_meme_site(tmp_path):
+    """En HTTPS, Flask-WTF exige un Referer : la politique de référent doit le permettre."""
+    class Https(TestConfig):
+        WTF_CSRF_ENABLED = True
+        SESSION_COOKIE_SECURE = False
+        EVIDENCE_DIR = str(tmp_path / "p")
+
+    app = create_app(Https)
+    client = app.test_client()
+    assert client.get("/connexion").headers["Referrer-Policy"] == "same-origin"
+    page = client.get("/connexion", base_url="https://localhost").get_data(as_text=True)
+    jeton = re.search(r'name="csrf_token"[^>]*value="([^"]+)"', page) or re.search(r'value="([^"]+)"[^>]*name="csrf_token"', page)
+    r = client.post("/connexion", data={"identifiant": "x", "mdp": "y", "csrf_token": jeton.group(1)},
+                    base_url="https://localhost", headers={"Referer": "https://localhost/connexion"})
+    assert r.status_code != 400
+    sans = client.post("/connexion", data={"identifiant": "x", "mdp": "y", "csrf_token": jeton.group(1)}, base_url="https://localhost")
+    assert sans.status_code == 400

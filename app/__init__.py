@@ -116,7 +116,8 @@ def _securite_http(app):
     def entetes(resp):
         resp.headers.setdefault("X-Content-Type-Options", "nosniff")
         resp.headers.setdefault("X-Frame-Options", "DENY")
-        resp.headers.setdefault("Referrer-Policy", "no-referrer")
+        # same-origin : le Referer reste interne au site (requis par le contrôle CSRF en HTTPS), rien n'est envoyé à l'extérieur
+        resp.headers.setdefault("Referrer-Policy", "same-origin")
         resp.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         resp.headers.setdefault(
             "Content-Security-Policy",
