@@ -10,8 +10,16 @@ from datetime import timedelta
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
 
-
 CLE_PAR_DEFAUT = "dev-change-moi-en-production"
+
+
+def url_base_de_donnees(url):
+    """Force le pilote psycopg2 pour PostgreSQL (SQLAlchemy 2.1 choisit sinon psycopg v3)
+    et accepte les anciennes URL « postgres:// » fournies par certains hébergeurs."""
+    for prefixe in ("postgres://", "postgresql://"):
+        if url.startswith(prefixe):
+            return "postgresql+psycopg2://" + url[len(prefixe):]
+    return url
 
 
 class Config:
@@ -21,8 +29,8 @@ class Config:
 
     # SQLite en dev -> PostgreSQL en prod :
     # DATABASE_URL=postgresql+psycopg2://user:motdepasse@localhost:5432/aarxale
-    SQLALCHEMY_DATABASE_URI = os.environ.get(
-        "DATABASE_URL", "sqlite:///" + os.path.join(INSTANCE_DIR, "aarxale.db")
+    SQLALCHEMY_DATABASE_URI = url_base_de_donnees(
+        os.environ.get("DATABASE_URL", "sqlite:///" + os.path.join(INSTANCE_DIR, "aarxale.db"))
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     # Base distante qui se met en veille (Neon) : vérifie la connexion avant usage et la renouvelle régulièrement.

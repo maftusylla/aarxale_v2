@@ -137,3 +137,13 @@ def test_preuve_stockee_chiffree_en_base(app, login):
     assert p.contenu_chiffre and contenu not in bytes(p.contenu_chiffre)
     r = login("acteur.cape").get(f"/acteur/preuve/{p.id}?telecharger=1")
     assert r.status_code == 200 and r.data == contenu
+
+
+def test_url_postgresql_utilise_psycopg2():
+    from config import url_base_de_donnees
+
+    base = "utilisateur:mdp@hote.exemple/base?sslmode=require"
+    assert url_base_de_donnees("postgresql://" + base) == "postgresql+psycopg2://" + base
+    assert url_base_de_donnees("postgres://" + base) == "postgresql+psycopg2://" + base
+    assert url_base_de_donnees("postgresql+psycopg2://" + base) == "postgresql+psycopg2://" + base
+    assert url_base_de_donnees("sqlite:///x.db") == "sqlite:///x.db"
