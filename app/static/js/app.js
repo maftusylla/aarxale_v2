@@ -170,7 +170,7 @@
       var v = mdp.value, s = 0;
       if (v.length >= 8) s++; if (v.length >= 12) s++;
       if (/\d/.test(v) && /[a-zA-Z]/.test(v)) s++; if (/[^a-zA-Z0-9]/.test(v)) s++;
-      var niveaux = [["10%", "#e11d48", "Trop court"], ["35%", "#f97316", "Faible"], ["60%", "#eab308", "Correct"], ["85%", "#10b981", "Bon"], ["100%", "#0d9488", "Excellent"]];
+      var niveaux = [["10%", "#c72f44", "Trop court"], ["35%", "#d9901a", "Faible"], ["60%", "#f9a406", "Correct"], ["85%", "#17794e", "Bon"], ["100%", "#17794e", "Excellent"]];
       var n = niveaux[s];
       force.style.width = v ? n[0] : "0"; force.style.background = n[1];
       forceLib.textContent = v ? "Force : " + n[2] : "8 caractères minimum, lettres et chiffres.";
@@ -264,20 +264,21 @@
 
   // Graphiques du tableau de bord
   if (window.Chart) {
-    Chart.defaults.font.family = '"Jakarta", system-ui, sans-serif';
-    Chart.defaults.color = "#536569";
-    var palette = ["#0d9488", "#f97316", "#7c3aed", "#2563eb", "#e11d48", "#eab308", "#14b8a6", "#ec4899", "#64748b", "#0ea5e9"];
+    Chart.defaults.font.family = '"Figtree", system-ui, sans-serif';
+    Chart.defaults.color = "#4f6567";
+    var palette = ["#066b6b", "#f9a406", "#17794e", "#7cc4c3", "#c72f44", "#022a2e"];
+    var indigo = "#066b6b";
     document.querySelectorAll("canvas.graphique").forEach(function (c) {
       var type = c.dataset.type;
       var horizontal = c.dataset.horizontal === "1";
       var labels = JSON.parse(c.dataset.labels || "[]");
       var values = JSON.parse(c.dataset.values || "[]");
-      var couleurs = c.dataset.couleurs ? JSON.parse(c.dataset.couleurs) : palette;
+      var couleurs = c.dataset.couleurs ? JSON.parse(c.dataset.couleurs) : (type === "doughnut" ? palette : indigo);
       var ctx = c.getContext("2d");
       var degrade = ctx.createLinearGradient(0, 0, 0, 260);
-      degrade.addColorStop(0, "rgba(13,148,136,.28)");
-      degrade.addColorStop(1, "rgba(13,148,136,0)");
-      var grille = { color: "#eef3f2", drawBorder: false };
+      degrade.addColorStop(0, "rgba(6,107,107,.22)");
+      degrade.addColorStop(1, "rgba(6,107,107,0)");
+      var grille = { color: "#e3eded", drawBorder: false };
       new Chart(c, {
         type: type,
         data: {
@@ -285,11 +286,11 @@
           datasets: [{
             data: values,
             backgroundColor: type === "line" ? degrade : couleurs,
-            borderColor: type === "line" ? "#0d9488" : (type === "doughnut" ? "#fff" : couleurs),
+            borderColor: type === "line" ? indigo : (type === "doughnut" ? "#fff" : couleurs),
             borderWidth: type === "line" ? 3 : (type === "doughnut" ? 3 : 0),
-            borderRadius: type === "bar" ? 8 : 0,
+            borderRadius: type === "bar" ? 6 : 0,
             maxBarThickness: 38,
-            pointBackgroundColor: "#fff", pointBorderColor: "#0d9488", pointBorderWidth: 2, pointRadius: 4,
+            pointBackgroundColor: "#fff", pointBorderColor: indigo, pointBorderWidth: 2, pointRadius: 4,
             fill: type === "line",
             tension: .35,
           }],
@@ -299,7 +300,7 @@
           cutout: type === "doughnut" ? "68%" : undefined,
           plugins: {
             legend: { display: type === "doughnut", position: "bottom", labels: { usePointStyle: true, boxWidth: 8, padding: 14 } },
-            tooltip: { backgroundColor: "#0b1f24", padding: 10, cornerRadius: 10, displayColors: false },
+            tooltip: { backgroundColor: "#022a2e", padding: 10, cornerRadius: 10, displayColors: false },
           },
           scales: type === "doughnut" ? {} : {
             x: { grid: horizontal ? grille : { display: false }, beginAtZero: true, ticks: { precision: 0 } },

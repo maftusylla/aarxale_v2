@@ -1,0 +1,117 @@
+/* =========================================================================
+   AarXale — structure : bandeau, en-tête, hero, sections, pied de page, auth
+   ========================================================================= */
+
+/* --- Bandeau d'urgence ------------------------------------------------- */
+.bandeau-urgence { background: var(--ax-brand-950); color: #dcf0ef; font-size: var(--ax-text-sm); }
+.bandeau-urgence i { color: var(--ax-sun-500); }
+.bandeau-urgence a { color: #fff; font-weight: 700; text-decoration-color: var(--ax-sun-500); }
+
+/* --- En-tête ----------------------------------------------------------- */
+.entete { padding: 0; min-height: var(--ax-header-h); }
+.entete > .container, .entete > .container-fluid { min-height: var(--ax-header-h); }
+.navbar-public { background: #fff; border-bottom: 1px solid var(--ax-line); }
+.navbar-public .nav-link { font-weight: 600; color: var(--ax-ink-2); border-radius: 8px; padding: .5rem .85rem !important; position: relative; }
+.navbar-public .nav-link:hover { color: var(--ax-brand-700); background: var(--ax-brand-50); }
+.navbar-public .nav-link.active { color: var(--ax-brand-700); }
+.navbar-public .nav-link.active::after { content: ""; position: absolute; left: .85rem; right: .85rem; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--ax-sun-500); }
+@media (max-width: 991.98px) { .navbar-public .nav-link.active::after { display: none; } .navbar-public .nav-link.active { background: var(--ax-brand-50); } }
+.navbar-pro { background: var(--ax-brand-950); }
+.navbar-pro .nav-link { color: #bfe3e2; font-weight: 600; border-radius: 8px; padding: .5rem .85rem !important; }
+.navbar-pro .nav-link:hover, .navbar-pro .nav-link.active { color: #fff; background: rgba(255, 255, 255, .09); }
+.navbar-pro .navbar-brand { color: #fff; }
+.navbar-pro .navbar-toggler { filter: invert(1); }
+.navbar .nav-link, .navbar .btn { white-space: nowrap; }
+.navbar-toggler:focus { box-shadow: var(--ax-ring); }
+.navbar-brand { padding: 0; margin-right: 0; }
+.navbar-brand img { width: 46px; height: 46px; object-fit: contain; }
+.marque { font-family: var(--ax-font-display); font-weight: 800; font-size: 1.4rem; letter-spacing: -.03em; color: var(--ax-brand-800); }
+.marque span { color: var(--ax-sun-600); }
+.navbar-pro .marque { color: #fff; }
+.navbar-pro .marque span { color: var(--ax-sun-500); }
+@media (min-width: 992px) and (max-width: 1199.98px) { .navbar-public .nav-link { padding: .5rem .6rem !important; font-size: .9375rem; } }
+
+/* --- Hero : une bande pleine largeur, le motif en filigrane ------------- */
+.hero-bande { position: relative; overflow: hidden; background: var(--ax-brand-900); color: #fff; }
+.hero-bande::before { content: ""; position: absolute; inset: 0; background: url("../img/motif.svg") 0 0 / 56px 56px; opacity: .06; -webkit-mask-image: linear-gradient(90deg, transparent 8%, #000 70%); mask-image: linear-gradient(90deg, transparent 8%, #000 70%); }
+.hero-bande > .container { position: relative; padding-top: clamp(2.5rem, 6vw, 5rem); padding-bottom: 0; }
+.hero-bande h1 { color: #fff; max-width: 14ch; }
+.hero-bande .lead { color: var(--ax-on-dark); max-width: 34rem; }
+.hero-bande .lien-secondaire { color: var(--ax-on-dark); font-weight: 600; }
+.hero-bande .lien-secondaire:hover { color: #fff; }
+.hero-visuel { display: block; width: 100%; max-width: 540px; height: auto; margin: 1rem 0 2.5rem auto; border-radius: 24px; border: 4px solid rgba(255, 255, 255, .92); box-shadow: 0 24px 50px -24px rgba(0, 0, 0, .55); }
+.hero-garanties { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .6rem 1.6rem; color: var(--ax-on-dark); font-size: var(--ax-text-sm); font-weight: 500; }
+.hero-garanties li { display: inline-flex; align-items: center; gap: .5rem; }
+.hero-garanties i { color: var(--ax-sun-500); font-size: 1.05rem; }
+/* Page « jeune » connectée et pages intérieures : titre sur bande */
+.pastilles-confiance { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; }
+.pastilles-confiance span { display: inline-flex; align-items: center; gap: .45rem; font-size: var(--ax-text-sm); font-weight: 500; color: var(--ax-on-dark); }
+.pastilles-confiance i { color: var(--ax-sun-500); }
+
+/* --- Sections de la page d'accueil ------------------------------------- */
+.section { padding-block: var(--ax-space-section); }
+.section-claire { background: #fff; border-block: 1px solid var(--ax-line); }
+.sans-hero main { padding-top: 0; }
+
+.etape-carte { position: relative; padding: 1.75rem 1.6rem 1.6rem; height: 100%; border-radius: var(--ax-radius); }
+.etape-num { position: absolute; top: -15px; left: 1.5rem; background: var(--ax-brand-950); color: #fff; font-family: var(--ax-font-display); font-weight: 700; min-width: 32px; height: 32px; padding: 0 .5rem; border-radius: 999px; display: grid; place-items: center; font-size: .9375rem; }
+.connecteur { display: none; }
+
+.carte-ressource { position: relative; overflow: hidden; color: inherit; border-radius: var(--ax-radius); border-top: 4px solid var(--couleur, var(--ax-brand-600)); transition: border-color .15s, box-shadow .15s; }
+.carte-ressource:hover { border-color: var(--ax-line-strong); border-top-color: var(--couleur, var(--ax-brand-600)); box-shadow: var(--ax-shadow-hover); color: inherit; }
+.carte-ressource .lire { font-weight: 700; color: var(--couleur, var(--ax-brand-600)); font-size: var(--ax-text-sm); }
+.public-mineur { --couleur: var(--ax-brand-600); }
+.public-parent { --couleur: var(--ax-green-600); }
+.public-ecole { --couleur: var(--ax-sun-700); }
+.public-tous { --couleur: var(--ax-ink-2); }
+
+.bande-pro { background: var(--ax-brand-950); color: #fff; border-radius: var(--ax-radius-lg); position: relative; overflow: hidden; }
+.bande-pro::before { content: ""; position: absolute; inset: 0; background: url("../img/motif.svg") 0 0 / 56px 56px; opacity: .05; }
+.bande-pro > * { position: relative; }
+.bande-pro h2 { color: #fff; }
+.bande-pro .texte-doux { color: var(--ax-on-dark); }
+.bande-pro .btn-outline-primary { --bs-btn-color: #fff; --bs-btn-border-color: rgba(255, 255, 255, .45); --bs-btn-hover-bg: rgba(255, 255, 255, .1); --bs-btn-hover-color: #fff; --bs-btn-hover-border-color: #fff; }
+.bande-pro .btn-primary { --bs-btn-bg: var(--ax-sun-500); --bs-btn-border-color: var(--ax-sun-500); --bs-btn-color: var(--ax-brand-950); --bs-btn-hover-bg: #ffc35c; --bs-btn-hover-border-color: #ffc35c; --bs-btn-hover-color: var(--ax-brand-950); }
+.carte-urgence-accueil { background: var(--ax-red-50); border: 1px solid #f1bcc4; border-radius: var(--ax-radius); }
+.numero-urgence { font-family: var(--ax-font-display); font-size: 2.75rem; font-weight: 800; color: var(--ax-red-600); line-height: 1; letter-spacing: -.03em; }
+
+/* --- Espace jeune ------------------------------------------------------ */
+.accueil-jeune { background: var(--ax-brand-900); color: #fff; border-radius: var(--ax-radius-lg); position: relative; overflow: hidden; }
+.accueil-jeune::before { content: ""; position: absolute; inset: 0; background: url("../img/motif.svg") 0 0 / 56px 56px; opacity: .06; -webkit-mask-image: linear-gradient(90deg, transparent 20%, #000); mask-image: linear-gradient(90deg, transparent 20%, #000); }
+.accueil-jeune > * { position: relative; }
+.accueil-jeune h1 { color: #fff; font-size: clamp(1.9rem, 4vw, 2.75rem); }
+
+/* --- Authentification -------------------------------------------------- */
+.auth-cadre { display: grid; grid-template-columns: 1fr; border-radius: var(--ax-radius-lg); overflow: hidden; background: #fff; border: 1px solid var(--ax-line); }
+@media (min-width: 992px) { .auth-cadre { grid-template-columns: 1fr 1.1fr; } }
+.auth-visuel { background: var(--ax-brand-900); color: #fff; padding: 2.5rem; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+.auth-visuel::before { content: ""; position: absolute; inset: 0; background: url("../img/motif.svg") 0 0 / 56px 56px; opacity: .06; }
+.auth-visuel > * { position: relative; }
+.auth-visuel h2 { color: #fff; font-weight: 800; }
+.auth-visuel img { max-width: 240px; align-self: center; }
+.auth-form { padding: clamp(1.5rem, 4vw, 2.75rem); }
+
+/* --- Espace professionnel ---------------------------------------------- */
+.espace-pro main { max-width: 1440px; }
+
+/* --- Pied de page ------------------------------------------------------ */
+.pied { background: var(--ax-brand-950); color: var(--ax-on-dark); margin-top: var(--ax-space-section); position: relative; }
+.pied::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6px; background: linear-gradient(90deg, var(--ax-green-600) 0 33.33%, var(--ax-sun-500) 33.33% 66.66%, var(--ax-red-600) 66.66%); }
+.pied a { color: #fff; text-decoration: none; }
+.pied a:hover { text-decoration: underline; }
+.pied .marque { color: #fff; }
+.pied .marque span { color: var(--ax-sun-500); }
+.pied-titre { font-family: var(--ax-font-display); font-weight: 700; font-size: 1rem; color: #fff; margin-bottom: .75rem; }
+.pied-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: .5rem; }
+.pied-urgence { font-family: var(--ax-font-display); font-weight: 800; font-size: 1.75rem; color: var(--ax-sun-500) !important; letter-spacing: -.02em; }
+.pied-bas { border-top: 1px solid rgba(255, 255, 255, .12); color: var(--ax-on-dark-2); font-size: var(--ax-text-xs); }
+.espace-pro .pied { margin-top: 3rem; }
+.espace-pro .pied::before { height: 3px; }
+.page-accueil main { padding-block: 0 !important; }
+
+/* --- Illustrations de marque -------------------------------------------- */
+.illus-lien { display: block; border-radius: 24px; transition: transform .15s; }
+.illus-lien img { display: block; width: 100%; height: auto; border-radius: 24px; }
+.illus-lien:hover { transform: translateY(-3px); }
+.illus-auth { width: 100%; max-width: 420px; height: auto; border-radius: 24px; }
+@media (prefers-reduced-motion: reduce) { .illus-lien { transition: none; } .illus-lien:hover { transform: none; } }

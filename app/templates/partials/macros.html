@@ -42,10 +42,10 @@
     <a href="{{ url_for('dossiers.voir', reference=s.reference) }}" class="carte-dossier">
       {{ icone_categorie(s.categorie) }}
       <div class="flex-grow-1 min-w-0">
-        <div class="fw-bold text-truncate">{{ tl('categorie', s.categorie, s.categorie_libelle) }}</div>
+        <div class="fw-bold">{{ tl('categorie', s.categorie, s.categorie_libelle) }}</div>
         <div class="small texte-doux">{{ s.reference }} · {{ tl('plateforme', s.plateforme, s.plateforme) if s.plateforme else t('appli_non_precisee') }} · {{ s.cree_le|dt(false) }}</div>
       </div>
-      <div class="text-end d-flex align-items-center gap-2">{{ badge_statut(s.statut, true) }}<i class="bi bi-chevron-right texte-doux" aria-hidden="true"></i></div>
+      <div class="text-end d-flex align-items-center gap-2 flex-shrink-0">{{ badge_statut(s.statut, true) }}<i class="bi bi-chevron-right texte-doux" aria-hidden="true"></i></div>
     </a>
     </li>
     {% endfor %}

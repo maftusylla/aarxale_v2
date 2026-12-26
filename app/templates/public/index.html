@@ -1,39 +1,42 @@
 {% extends "base.html" %}
 {% block title %}{{ t('accueil') }}{% endblock %}
-{% block content %}
-{% set couleurs_public = {'mineur': ('teal', 'emoji-smile'), 'parent': ('violet', 'house-heart'), 'ecole': ('blue', 'mortarboard'), 'tous': ('orange', 'shield-check')} %}
-
-<section class="hero p-4 p-md-5 mb-5">
-  <div class="row align-items-center g-5 py-lg-3">
-    <div class="col-lg-7">
-      <div class="pastilles-confiance mb-4">
-        <span><i class="bi bi-incognito"></i>{{ t('conf_anonyme') }}</span>
-        <span><i class="bi bi-lock-fill"></i>{{ t('conf_chiffre') }}</span>
-        <span><i class="bi bi-gift-fill"></i>{{ t('conf_gratuit') }}</span>
-        <span><i class="bi bi-translate"></i>{{ t('conf_langues') }}</span>
+{% block body_class %}page-accueil{% endblock %}
+{% block hero %}
+<section class="hero-bande" aria-labelledby="titre-hero">
+  <div class="container">
+    <div class="row align-items-end g-4 g-lg-5">
+      <div class="col-lg-7 pb-lg-5 mb-lg-4">
+        <h1 id="titre-hero">{{ t('hero_titre_1') }} {{ t('hero_titre_em') }}</h1>
+        <p class="lead mt-3 mb-4">{{ t('hero_texte') }}</p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <a href="{{ url_for('public.signaler') }}" class="btn btn-accent btn-lg"><i class="bi bi-megaphone-fill me-2" aria-hidden="true"></i>{{ t('sans_compte') }}</a>
+          <a href="{{ url_for('auth.register') }}" class="btn btn-ghost-light btn-lg">{{ t('inscription') }}</a>
+        </div>
+        <a class="lien-secondaire d-inline-block mb-4" href="{{ url_for('public.suivi') }}"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ t('suivre') }}</a>
+        <ul class="hero-garanties">
+          <li><i class="bi bi-incognito" aria-hidden="true"></i>{{ t('conf_anonyme') }}</li>
+          <li><i class="bi bi-lock-fill" aria-hidden="true"></i>{{ t('conf_chiffre') }}</li>
+          <li><i class="bi bi-gift-fill" aria-hidden="true"></i>{{ t('conf_gratuit') }}</li>
+          <li><i class="bi bi-translate" aria-hidden="true"></i>{{ t('conf_langues') }}</li>
+        </ul>
       </div>
-      <h1>{{ t('hero_titre_1') }}<br><em>{{ t('hero_titre_em') }}</em></h1>
-      <p class="lead mt-3 mb-4">{{ t('hero_texte') }}</p>
-      <div class="d-flex flex-wrap gap-2">
-        <a href="{{ url_for('public.signaler') }}" class="btn btn-accent btn-lg"><i class="bi bi-megaphone-fill me-2" aria-hidden="true"></i>{{ t('sans_compte') }}</a>
-        <a href="{{ url_for('auth.register') }}" class="btn btn-ghost-light btn-lg">{{ t('inscription') }}</a>
+      <div class="col-lg-5 d-none d-md-block">
+        <img src="{{ url_for('static', filename='img/illus-navigue.webp') }}" alt="" class="hero-visuel" width="532" height="358">
       </div>
-      <a class="d-inline-block mt-3 link-light small fw-semibold" href="{{ url_for('public.suivi') }}"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>{{ t('suivre') }}</a>
-    </div>
-    <div class="col-lg-5 text-center d-none d-md-block">
-      <img src="{{ url_for('static', filename='img/hero.svg') }}" alt="" class="hero-illustration" width="440" height="420">
     </div>
   </div>
 </section>
+{% endblock %}
+{% block content %}
+{% set couleurs_public = {'mineur': ('blue', 'emoji-smile'), 'parent': ('teal', 'house-heart'), 'ecole': ('sun', 'mortarboard'), 'tous': ('violet', 'shield-check')} %}
 
-<section class="mb-5 pb-lg-3">
-  <div class="text-center mb-5">
-    <div class="eyebrow mb-2">{{ t('cm_eyebrow') }}</div>
+<section class="section">
+  <div class="mb-5">
     <h2 class="section-titre">{{ t('cm_titre') }}</h2>
   </div>
   <div class="row g-4">
     {% for n, icone, coul, titre, texte in [
-        (1, 'chat-heart-fill', 'orange', t('cm_1_t'), t('cm_1')),
+        (1, 'chat-heart-fill', 'sun', t('cm_1_t'), t('cm_1')),
         (2, 'person-check-fill', 'teal', t('cm_2_t'), t('cm_2')),
         (3, 'signpost-split-fill', 'violet', t('cm_3_t'), t('cm_3'))] %}
     <div class="col-md-4 position-relative">
@@ -49,14 +52,27 @@
   </div>
 </section>
 
-<section class="row g-4 mb-5">
+<section class="section pt-0" aria-label="{{ t('prevention') }}">
+  <div class="row g-3 g-lg-4">
+    {% for img, lien, nom in [
+        ('illus-signaler', url_for('public.signaler'), t('signaler')),
+        ('illus-navigue', url_for('public.prevention', pour='mineur'), t('prevention')),
+        ('illus-soutien', url_for('public.urgence'), t('urgence')),
+        ('illus-apprendre', url_for('public.prevention'), t('guides'))] %}
+    <div class="col-6 col-lg-3">
+      <a href="{{ lien }}" class="illus-lien" aria-label="{{ nom }}"><img src="{{ url_for('static', filename='img/' ~ img ~ '.webp') }}" alt="" width="532" height="358" loading="lazy"></a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section pt-0 row g-4">
   <div class="col-lg-8">
     <div class="d-flex justify-content-between align-items-end mb-3">
       <div>
-        <div class="eyebrow mb-1">{{ t('conseils_titre') }}</div>
         <h2 class="section-titre mb-0">{{ t('prevention') }}</h2>
       </div>
-      <a href="{{ url_for('public.prevention') }}" class="fw-semibold">{{ t('tout_voir') }} <span aria-hidden="true">→</span></a>
+      <a href="{{ url_for('public.prevention') }}" class="fw-semibold">{{ t('tout_voir') }}</a>
     </div>
     <div class="row g-3">
       {% for r in ressources %}
@@ -67,7 +83,7 @@
             <span class="icone-pastille ip-{{ c[0] }} mb-3" aria-hidden="true"><i class="bi bi-{{ c[1] }}"></i></span>
             <h3 class="h6 fw-bold">{{ r.titre }}</h3>
             <p class="small texte-doux flex-grow-1">{{ r.resume }}</p>
-            <span class="lire" aria-hidden="true">{{ t('lire') }} →</span>
+            <span class="lire" aria-hidden="true">{{ t('lire') }}</span>
           </div>
         </a>
       </div>
@@ -88,7 +104,7 @@
   </div>
 </section>
 
-<section class="bande-pro p-4 p-lg-5 d-flex flex-wrap align-items-center justify-content-between gap-4">
+<section class="bande-pro mb-5 p-4 p-lg-5 d-flex flex-wrap align-items-center justify-content-between gap-4">
   <div class="d-flex gap-3 align-items-start mw-640">
     <span class="icone-pastille ip-violet" aria-hidden="true"><i class="bi bi-people-fill"></i></span>
     <div>
