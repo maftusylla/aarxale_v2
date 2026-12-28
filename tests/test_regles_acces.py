@@ -100,3 +100,24 @@ def test_action_de_sensibilisation_sur_sa_page(login):
     assert c.get("/ecole/sensibilisation").status_code == 200
     c.post("/ecole/sensibilisation", data={"titre": "Causerie 4e B"})
     assert "Causerie 4e B" in c.get("/ecole/").get_data(as_text=True)
+
+
+def test_dossier_partage_en_lecture_seule(login):
+    enfant = User.query.filter_by(pseudonyme="etoile221").first()
+    parent = User.query.filter_by(pseudonyme="parent.demo").first()
+    s = Signalement.query.filter(Signalement.victime_id == enfant.id, Signalement.declarant_id == enfant.id).first()
+    s.partage_parents, s.statut = True, "nouveau"
+    db.session.commit()
+    avant = (len(s.preuves), len(s.suivis_visibles()))
+
+    c = login("parent.demo")
+    page = c.get(f"/dossiers/{s.reference}")
+    assert page.status_code == 200 and "lecture seule" in page.get_data(as_text=True)
+    assert 'name="action"' not in page.get_data(as_text=True)
+    assert 'name="action"' not in c.get(f"/dossiers/{s.reference}/preuves").get_data(as_text=True)
+    for donnees in ({"action": "message", "contenu": "Coucou"}, {"action": "preuve_texte", "texte": "Ajout"},
+                    {"action": "preuve_fichier"}):
+        assert c.post(f"/dossiers/{s.reference}", data=donnees).status_code == 403, donnees["action"]
+    db.session.refresh(s)
+    assert (len(s.preuves), len(s.suivis_visibles())) == avant
+    assert parent.id not in (s.declarant_id, s.victime_id)

@@ -13,7 +13,7 @@
     {% endfor %}
   </ul>
 </section>
-{% if s.statut != 'clos' %}
+{% if s.statut != 'clos' and (anonyme or peut_agir) %}
 <div class="row g-4">
   <div class="col-md-6">
     <form method="post" action="{{ url_section('preuves') }}" enctype="multipart/form-data" class="panneau panneau-corps champs h-100 align-content-start">

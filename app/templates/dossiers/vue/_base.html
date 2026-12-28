@@ -18,6 +18,10 @@
 <div class="alert alert-info d-flex gap-2 align-items-start"><i class="bi bi-info-circle-fill mt-1" aria-hidden="true"></i><div>{{ t('dossier_clos') }}</div></div>
 {% endif %}
 
+{% if not anonyme and not peut_agir %}
+<div class="alert alert-secondary d-flex gap-2 align-items-start"><i class="bi bi-eye mt-1" aria-hidden="true"></i><div>{{ t('lecture_seule') }}</div></div>
+{% endif %}
+
 <nav class="onglets" aria-label="{{ t('dossier') }}">
   {% for cle, icone, libelle in [('suivi', 'chat-dots', t('echanges')), ('preuves', 'paperclip', t('preuves')), ('recit', 'file-text', t('ce_que_tu_as_ecrit'))] %}
   <a href="{{ url_section(cle) }}" class="{{ 'actif' if cle == section }}" {% if cle == section %}aria-current="page"{% endif %}>

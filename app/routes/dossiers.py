@@ -81,6 +81,9 @@ def voir(reference, section="suivi"):
     peut_agir = current_user.id in (s.declarant_id, s.victime_id)
     if request.method == "POST":
         action = request.form.get("action")
+        if action in ACTIONS_DEPOT and not peut_agir:  # dossier partagé : lecture seule
+            log_action("acces_refuse", "signalement", s.id, s.reference)
+            abort(403)
         if s.statut == "clos" and action in ACTIONS_DEPOT:
             flash(t("dossier_clos"), "warning")
             return redirect(_url_dossier(s.reference, section))

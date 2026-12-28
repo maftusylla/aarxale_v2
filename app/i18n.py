@@ -186,6 +186,8 @@ TEXTES.update({
     "qui_voit": {"fr": "Qui peut voir ce dossier\u00a0?", "wo": "Kan moo mën a gis dossier bii ?"},
     "qui_voit_aide": {"fr": "En plus des personnes habilitées. Tu pourras changer d'avis plus tard.",
                       "wo": "Ci kaw nit ñi ñu ko may. Mën ngaa soppi xalaat ginnaaw."},
+    "partage_lecture": {"fr": "Les personnes avec qui le dossier est partagé peuvent seulement le lire : elles ne peuvent ni écrire ni ajouter de preuve."},
+    "lecture_seule": {"fr": "Ce dossier est partagé avec vous en lecture seule : vous pouvez le consulter, sans envoyer de message ni ajouter de preuve."},
     "voir_parents": {"fr": "Mes parents liés à mon compte", "wo": "Samay waajur yu ma boole"},
     "voir_ecole": {"fr": "Le référent de mon établissement", "wo": "Ki toppatoo ci sama lekool"},
     "recap_situation": {"fr": "Situation", "wo": "Li xew"},

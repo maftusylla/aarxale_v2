@@ -25,7 +25,7 @@
       </div>
       {% endfor %}
     </div>
-    {% if s.statut != 'clos' %}
+    {% if s.statut != 'clos' and (anonyme or peut_agir) %}
     <div class="panneau-pied">
       <form method="post" action="{{ url_section('suivi') }}" class="d-flex gap-2">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

@@ -172,7 +172,7 @@
   {% if mode == 'mineur' %}
   <div class="surface p-3 mb-4">
     <div class="fw-bold mb-1"><i class="bi bi-eye me-1" aria-hidden="true"></i>{{ t('qui_voit') }}</div>
-    <div class="small texte-doux mb-2">{{ t('qui_voit_aide') }}</div>
+    <div class="small texte-doux mb-2">{{ t('qui_voit_aide') }} {{ t('partage_lecture') }}</div>
     <div class="form-check form-switch">
       <input class="form-check-input" type="checkbox" name="partage_parents" value="1" id="pp" {{ 'checked' if form.get('partage_parents') }}>
       <label class="form-check-label" for="pp">{{ t('voir_parents') }}</label>

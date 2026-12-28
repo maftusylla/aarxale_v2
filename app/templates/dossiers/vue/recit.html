@@ -11,6 +11,7 @@
     <form method="post" action="{{ url_section('recit') }}" class="panneau-corps">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="partage">
+      <p class="small texte-doux">{{ t('partage_lecture') }}</p>
       <div class="form-check">
         <input class="form-check-input" type="checkbox" name="partage_parents" value="1" id="pp" {{ 'checked' if s.partage_parents }}>
         <label class="form-check-label" for="pp">{{ t('mes_parents_lies') }}</label>

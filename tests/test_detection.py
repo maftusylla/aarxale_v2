@@ -35,3 +35,16 @@ def test_evaluation_produit_un_rapport(tmp_path):
     assert 0 <= resultats["Hybride (retenu)"]["f1"] <= 1
     assert (tmp_path / "eval.md").exists()
     assert "Matrice de confusion" in md
+
+
+def test_fusion_des_annotations(tmp_path):
+    from app.detection.annotation import fusionner
+    from app.detection.entrainement import charger_corpus
+
+    entete = "texte;label;langue;categorie\n"
+    existant = charger_corpus()[0]["texte"]
+    (tmp_path / "a.csv").write_text(entete + f"message fictif un;1;fr;insulte\nmessage fictif deux;0;wo;neutre\n{existant};1;fr;insulte\n", "utf-8")
+    (tmp_path / "b.csv").write_text(entete + f"message fictif un;1;fr;insulte\nmessage fictif deux;1;wo;insulte\n{existant};1;fr;insulte\n", "utf-8")
+    bilan = fusionner(tmp_path / "a.csv", tmp_path / "b.csv", tmp_path / "elargi.csv")
+    assert (bilan["ajouts"], bilan["desaccords"], bilan["doublons"]) == (1, 1, 1)
+    assert len(charger_corpus(tmp_path / "elargi.csv")) == len(charger_corpus()) + 1
