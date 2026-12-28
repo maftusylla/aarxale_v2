@@ -60,6 +60,10 @@ textarea.form-control { min-height: 7.5rem; line-height: 1.5; }
 .carte-graphique .card-header { display: flex; justify-content: space-between; align-items: center; }
 .carte-graphique .zone-graphique { position: relative; height: 300px; }
 .carte-graphique .zone-graphique.haute { height: 380px; }
+.legende-graphique { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem .9rem; margin: .75rem 0 0; padding: 0; list-style: none; }
+.legende-graphique button { display: inline-flex; align-items: center; gap: .4rem; padding: .15rem 0; border: 0; background: none; font-size: .8125rem; color: #10282b; }
+.legende-graphique button[aria-pressed="false"] { text-decoration: line-through; opacity: .55; }
+.legende-graphique .point { width: .7rem; height: .7rem; border-radius: 50%; flex: none; }
 
 /* --- Badges & alertes -------------------------------------------------- */
 .badge { font-family: var(--ax-font-body); font-weight: 600; font-size: .8125rem; letter-spacing: 0; padding: .38em .7em; border-radius: var(--ax-radius-xs); }

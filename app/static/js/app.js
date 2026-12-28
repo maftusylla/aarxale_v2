@@ -298,6 +298,30 @@
         x.restore();
       },
     };
+    // Légende des anneaux : une entrée par catégorie, avec son nombre ; un clic masque la part
+    function legendeHtml(g, noms, nombres, couleurs) {
+      var liste = document.createElement("ul");
+      liste.className = "legende-graphique";
+      noms.forEach(function (nom, i) {
+        var bouton = document.createElement("button");
+        var point = document.createElement("span");
+        bouton.type = "button";
+        bouton.setAttribute("aria-pressed", "true");
+        point.className = "point";
+        point.style.backgroundColor = couleurs[i];
+        bouton.appendChild(point);
+        bouton.appendChild(document.createTextNode(nom + " : " + nombres[i]));
+        bouton.addEventListener("click", function () {
+          g.toggleDataVisibility(i);
+          g.update();
+          bouton.setAttribute("aria-pressed", String(g.getDataVisibility(i)));
+        });
+        var ligne = document.createElement("li");
+        ligne.appendChild(bouton);
+        liste.appendChild(ligne);
+      });
+      g.canvas.parentNode.insertAdjacentElement("afterend", liste);
+    }
     document.querySelectorAll("canvas.graphique").forEach(function (c) {
       var type = c.dataset.type;
       var rond = type === "doughnut";
@@ -307,7 +331,7 @@
       var couleurs = c.dataset.couleurs ? JSON.parse(c.dataset.couleurs) : trait;
       var grille = { color: "#e3eded", drawBorder: false };
       var valeur = { beginAtZero: true, grace: "8%", ticks: { precision: 0 } };
-      new Chart(c, {
+      var graphique = new Chart(c, {
         type: type,
         plugins: [valeurs],
         data: {
@@ -329,20 +353,7 @@
           cutout: rond ? "64%" : undefined,
           maintainAspectRatio: false,
           plugins: {
-            legend: {
-              display: rond,
-              position: "bottom",
-              labels: {
-                usePointStyle: true, boxWidth: 9, padding: 14, color: "#10282b",
-                // La légende donne aussi le nombre de chaque part
-                generateLabels: function (g) {
-                  return g.data.labels.map(function (nom, i) {
-                    var coul = g.data.datasets[0].backgroundColor[i];
-                    return { text: nom + " : " + g.data.datasets[0].data[i], fillStyle: coul, strokeStyle: coul, pointStyle: "circle", index: i, hidden: !g.getDataVisibility(i) };
-                  });
-                },
-              },
-            },
+            legend: { display: false },  // remplacée par une légende HTML, jamais tronquée
             tooltip: { backgroundColor: "#022a2e", padding: 10, cornerRadius: 10 },
           },
           scales: rond ? {} : {
@@ -351,6 +362,7 @@
           },
         },
       });
+      if (rond) legendeHtml(graphique, labels, values, couleurs);
     });
   }
 })();

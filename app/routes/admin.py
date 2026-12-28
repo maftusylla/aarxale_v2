@@ -75,7 +75,7 @@ def tableau():
 
     categories = sorted(par_cat.items(), key=lambda x: -x[1])
     plateformes = sorted(par_plateforme.items(), key=lambda x: -x[1])
-    statuts = [(k, par_statut[k]) for k in STATUTS if k in par_statut]
+    statuts = [(k, par_statut.get(k, 0)) for k in STATUTS]  # tous, même à zéro
 
     return render_template(
         "admin/tableau.html",
