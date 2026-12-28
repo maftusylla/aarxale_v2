@@ -126,7 +126,7 @@
     <div class="col-md-6">
       <label class="form-label" for="age">{{ t('age_victime') }}</label>
       <select name="victime_tranche_age" id="age" class="form-select">
-        <option value="">—</option>
+        <option value="">Choisir</option>
         {% for a in TRANCHES_AGE %}<option value="{{ a }}" {{ 'selected' if form.get('victime_tranche_age') == a }}>{{ tl('age', a, a) }}</option>{% endfor %}
       </select>
     </div>
@@ -134,7 +134,7 @@
     <div class="col-md-6">
       <label class="form-label" for="etab">{{ t('etablissement') }} <span class="texte-doux fw-normal">({{ t('facultatif') }})</span></label>
       <select name="etablissement_id" id="etab" class="form-select">
-        <option value="">—</option>
+        <option value="">Choisir</option>
         {% for e in etablissements %}<option value="{{ e.id }}" {{ 'selected' if form.get('etablissement_id')|string == e.id|string }}>{{ e.nom }}</option>{% endfor %}
       </select>
     </div>
@@ -187,10 +187,10 @@
   <div class="recap mb-3 js-only">
     <div class="fw-bold mb-2">{{ t('recap') }}</div>
     <dl class="row mb-0 small">
-      <dt class="col-sm-4">{{ t('recap_situation') }}</dt><dd class="col-sm-8" data-recap="categorie">—</dd>
-      <dt class="col-sm-4">{{ t('recap_appli') }}</dt><dd class="col-sm-8" data-recap="plateforme">—</dd>
-      <dt class="col-sm-4">{{ t('recap_frequence') }}</dt><dd class="col-sm-8" data-recap="frequence">—</dd>
-      <dt class="col-sm-4">{{ t('recap_recit') }}</dt><dd class="col-sm-8 texte-preserve" data-recap="description">—</dd>
+      <dt class="col-sm-4">{{ t('recap_situation') }}</dt><dd class="col-sm-8" data-recap="categorie">À compléter</dd>
+      <dt class="col-sm-4">{{ t('recap_appli') }}</dt><dd class="col-sm-8" data-recap="plateforme">À compléter</dd>
+      <dt class="col-sm-4">{{ t('recap_frequence') }}</dt><dd class="col-sm-8" data-recap="frequence">À compléter</dd>
+      <dt class="col-sm-4">{{ t('recap_recit') }}</dt><dd class="col-sm-8 texte-preserve" data-recap="description">À compléter</dd>
     </dl>
   </div>
 

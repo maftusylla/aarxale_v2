@@ -1,25 +1,45 @@
 {% extends "base.html" %}
-{% block title %}Établissements{% endblock %}
-{% block body_class %}espace-pro{% endblock %}
+{% import "partials/macros.html" as m %}
+{% block title %}Établissements scolaires{% endblock %}
 {% block content %}
-<h1 class="h4 fw-bold mb-3">Établissements scolaires</h1>
-<div class="row g-4">
-  <div class="col-lg-8">
-    <table class="table table-sm card shadow-sm">
-      <thead class="table-light"><tr><th>Nom</th><th>Type</th><th>Commune</th><th>Région</th></tr></thead>
-      <tbody>{% for e in etablissements %}<tr><td>{{ e.nom }}</td><td>{{ e.type }}</td><td>{{ e.commune }}</td><td>{{ e.region }}</td></tr>{% endfor %}</tbody>
-    </table>
+<div class="page-entete">
+  <div>
+    <div class="eyebrow">Gestion</div>
+    <h1>Établissements scolaires</h1>
+    <p>Les établissements que les jeunes et les référents peuvent choisir à l'inscription.</p>
   </div>
-  <div class="col-lg-4">
-    <form method="post" class="card card-body shadow-sm">
-      <h2 class="h6 fw-bold">Ajouter</h2>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <input name="nom" class="form-control form-control-sm mb-2" placeholder="Nom" required>
-      <input name="type" class="form-control form-control-sm mb-2" placeholder="Type (CEM, Lycée…)">
-      <input name="commune" class="form-control form-control-sm mb-2" placeholder="Commune">
-      <input name="region" class="form-control form-control-sm mb-2" placeholder="Région">
-      <button class="btn btn-sm btn-primary">Ajouter</button>
+  <a class="btn btn-primary" href="{{ url_for('admin.etablissement_form') }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Ajouter un établissement</a>
+</div>
+
+<section class="panneau">
+  <div class="panneau-tete barre-outils">
+    <h2>Liste <span class="small texte-doux fw-normal">({{ page.total }})</span></h2>
+    <form method="get" class="recherche" role="search">
+      {% for k, v in args.items() if k != 'q' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <label class="visually-hidden" for="recherche">Rechercher</label>
+      <input type="search" id="recherche" name="q" value="{{ recherche }}" class="form-control" placeholder="Rechercher un établissement">
+      <button class="btn btn-soft" aria-label="Rechercher"><i class="bi bi-search" aria-hidden="true"></i></button>
     </form>
   </div>
-</div>
+  <div class="table-responsive">
+    <table class="table table-aere align-middle">
+      <thead><tr><th scope="col">Nom</th><th scope="col">Type</th><th scope="col">Commune</th><th scope="col">Région</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for x in page.items %}
+      <tr><td class="fw-semibold">{{ x.nom }}</td><td>{{ x.type or 'Non précisé' }}</td><td>{{ x.commune or 'Non précisé' }}</td><td>{{ x.region or 'Non précisé' }}</td>
+        <td class="text-end text-nowrap actions-ligne">
+          <a href="{{ url_for('admin.etablissement_form', eid=x.id) }}" class="btn btn-sm btn-soft" aria-label="Modifier {{ x.nom }}"><i class="bi bi-pencil" aria-hidden="true"></i><span class="d-none d-xl-inline ms-1">Modifier</span></a>
+          <form method="post" action="{{ url_for('admin.etablissement_supprimer', eid=x.id) }}" class="d-inline" data-confirmer="Supprimer « {{ x.nom }} » ? Cette action est définitive.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm btn-outline-danger" aria-label="Supprimer {{ x.nom }}"><i class="bi bi-trash" aria-hidden="true"></i></button>
+          </form>
+        </td></tr>
+      {% else %}
+      <tr><td colspan="5" class="text-center texte-doux py-5">Aucun établissement pour le moment.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="panneau-pied">{{ m.pagination(page, 'admin.etablissements', args) }}</div>
+</section>
 {% endblock %}

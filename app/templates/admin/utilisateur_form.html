@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Modifier le compte' if u else 'Créer un compte professionnel' }}{% endblock %}
+{% block cadre %}cadre-moyen{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.utilisateurs') }}" class="lien-retour"><i class="bi bi-arrow-left" aria-hidden="true"></i> Retour à la liste</a>
+<div class="page-entete">
+  <div>
+    <div class="eyebrow">Gestion</div>
+    <h1>{{ 'Modifier le compte' if u else 'Créer un compte professionnel' }}</h1>
+    <p>Les jeunes et les parents créent leur compte eux-mêmes. Ici, on gère les acteurs, référents et administrateurs.</p>
+  </div>
+</div>
+<form method="post" class="panneau" novalidate>
+  <div class="panneau-corps champs champs-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if u %}<div class="pleine"><span class="badge text-bg-secondary">{{ u.role_libelle }}</span> <strong class="ms-2">{{ u.pseudonyme }}</strong></div>
+    {% else %}
+    <div><label class="form-label" for="u-role">Rôle</label>
+      <select name="role" id="u-role" class="form-select"><option value="acteur" {{ 'selected' if saisie.get('role') == 'acteur' }}>Acteur habilité</option><option value="ecole" {{ 'selected' if saisie.get('role') == 'ecole' }}>Référent d'établissement</option><option value="admin" {{ 'selected' if saisie.get('role') == 'admin' }}>Administrateur</option></select></div>
+    <div><label class="form-label" for="u-pseudo">Pseudonyme</label><input name="pseudonyme" id="u-pseudo" class="form-control" required value="{{ saisie.get('pseudonyme', '') }}"></div>
+    {% endif %}
+    <div><label class="form-label" for="u-nom">Nom affiché</label><input name="nom_affiche" id="u-nom" class="form-control" value="{{ u.nom_affiche if u and u.nom_affiche else saisie.get('nom_affiche', '') }}"></div>
+    <div><label class="form-label" for="u-email">E-mail</label><input name="email" id="u-email" type="email" class="form-control" value="{{ u.email if u and u.email else saisie.get('email', '') }}"></div>
+    {% if not u or u.role == 'acteur' %}<div><label class="form-label" for="u-struct">Structure (acteur)</label>
+      <select name="structure_id" id="u-struct" class="form-select"><option value="">Aucune</option>{% for s in structures %}<option value="{{ s.id }}" {{ 'selected' if u and u.structure_id == s.id }}>{{ s.nom }}</option>{% endfor %}</select></div>{% endif %}
+    {% if not u or u.role == 'ecole' %}<div><label class="form-label" for="u-etab">Établissement (référent)</label>
+      <select name="etablissement_id" id="u-etab" class="form-select"><option value="">Aucun</option>{% for x in etablissements %}<option value="{{ x.id }}" {{ 'selected' if u and u.etablissement_id == x.id }}>{{ x.nom }}</option>{% endfor %}</select></div>{% endif %}
+    <div class="pleine"><label class="form-label" for="u-mdp">{{ 'Nouveau mot de passe (laisser vide pour ne pas le changer)' if u else 'Mot de passe provisoire' }}</label><input name="mot_de_passe" id="u-mdp" type="password" class="form-control" {{ '' if u else 'required' }} autocomplete="new-password"></div>
+  </div>
+  <div class="panneau-pied d-flex flex-wrap gap-2 justify-content-end">
+    <a class="btn btn-link" href="{{ url_for('admin.utilisateurs') }}">Annuler</a>
+    <button class="btn btn-primary"><i class="bi bi-check2 me-1" aria-hidden="true"></i>Enregistrer</button>
+  </div>
+</form>
+{% endblock %}

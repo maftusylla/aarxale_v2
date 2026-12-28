@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t('inscription') }}{% endblock %}
+{% block cadre %}cadre-moyen{% endblock %}
 {% block content %}
 <div class="auth-cadre mx-auto mw-1080">
   {% with titre="Un espace à toi, protégé.", texte="Suis tes signalements, échange avec une personne formée et décide toi-même qui peut voir tes dossiers." %}
@@ -31,7 +32,7 @@
         <div class="col-md-6" data-pour="mineur">
           <label class="form-label" for="age">{{ t('f_age') }}</label>
           <select name="tranche_age" id="age" class="form-select">
-            <option value="">—</option>
+            <option value="">Choisir</option>
             {% for a in TRANCHES_AGE %}<option {{ 'selected' if form.get('tranche_age') == a }}>{{ a }}</option>{% endfor %}
           </select>
         </div>
@@ -46,7 +47,7 @@
         <div class="col-12" data-pour="mineur ecole">
           <label class="form-label" for="etab">Établissement <span class="texte-doux fw-normal" data-pour="mineur">(facultatif)</span></label>
           <select name="etablissement_id" id="etab" class="form-select">
-            <option value="">—</option>
+            <option value="">Choisir</option>
             {% for e in etablissements %}<option value="{{ e.id }}" {{ 'selected' if form.get('etablissement_id')|string == e.id|string }}>{{ e.nom }}</option>{% endfor %}
           </select>
         </div>

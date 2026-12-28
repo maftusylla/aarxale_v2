@@ -1,36 +1,41 @@
 {% extends "base.html" %}
 {% block title %}Journal d'audit{% endblock %}
-{% block body_class %}espace-pro{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <h1 class="h4 fw-bold mb-0">Journal d'audit</h1>
+<div class="page-entete">
+  <div>
+    <div class="eyebrow">Sécurité</div>
+    <h1>Journal d'audit</h1>
+    <p>Chaque entrée contient l'empreinte SHA-256 de la précédente : toute modification ou suppression est détectée.</p>
+  </div>
   {% if chaine_ok %}
-  <span class="badge text-bg-success fs-6"><i class="bi bi-shield-check"></i> Chaîne intègre ({{ pagination.total }} entrées)</span>
+  <span class="badge text-bg-success fs-6 py-2 px-3"><i class="bi bi-shield-check me-1" aria-hidden="true"></i>Chaîne intègre, {{ pagination.total }} entrées</span>
   {% else %}
-  <span class="badge text-bg-danger fs-6"><i class="bi bi-shield-x"></i> Chaîne rompue à l'entrée n° {{ entree_alteree }}</span>
+  <span class="badge text-bg-danger fs-6 py-2 px-3"><i class="bi bi-shield-x me-1" aria-hidden="true"></i>Chaîne rompue à l'entrée n° {{ entree_alteree }}</span>
   {% endif %}
 </div>
-<p class="small text-muted">Chaque entrée contient l'empreinte SHA-256 de la précédente : toute modification ou suppression d'une entrée est détectée.</p>
-<form method="get" class="mb-3 d-flex gap-2 mw-400">
-  <select name="action" class="form-select form-select-sm"><option value="">Toutes les actions</option>{% for a in actions %}<option {{ 'selected' if a == action }}>{{ a }}</option>{% endfor %}</select>
-  <button class="btn btn-sm btn-primary">Filtrer</button>
+<form method="get" class="panneau panneau-corps mb-4 d-flex flex-wrap gap-2 align-items-end">
+  <div class="flex-grow-1 mw-400"><label class="form-label" for="j-action">Action</label>
+    <select name="action" id="j-action" class="form-select"><option value="">Toutes les actions</option>{% for a in actions %}<option {{ 'selected' if a == action }}>{{ a }}</option>{% endfor %}</select></div>
+  <button class="btn btn-primary">Filtrer</button>
 </form>
-<div class="table-responsive card shadow-sm">
-  <table class="table table-sm small align-middle mb-0">
-    <thead class="table-light"><tr><th>#</th><th>Horodatage (UTC)</th><th>Rôle</th><th>Utilisateur</th><th>Action</th><th>Objet</th><th>Détails</th><th>IP</th><th>Empreinte</th></tr></thead>
-    <tbody>
-    {% for e in pagination.items %}
-    <tr>
-      <td>{{ e.id }}</td><td class="text-nowrap">{{ e.horodatage|dt }}</td><td>{{ e.role }}</td><td>{{ e.user_id or '—' }}</td>
-      <td><code>{{ e.action }}</code></td><td>{{ e.objet_type or '' }} {{ e.objet_id or '' }}</td><td>{{ e.details or '' }}</td><td>{{ e.ip or '' }}</td>
-      <td class="font-monospace empreinte" title="{{ e.hash }}">{{ e.hash[:12] }}…</td>
-    </tr>
-    {% endfor %}
-    </tbody>
-  </table>
-</div>
-<nav class="mt-3 d-flex gap-2">
-  {% if pagination.has_prev %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.journal', page=pagination.prev_num, action=action) }}">← Plus récent</a>{% endif %}
-  {% if pagination.has_next %}<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('admin.journal', page=pagination.next_num, action=action) }}">Plus ancien →</a>{% endif %}
+<section class="panneau">
+  <div class="table-responsive">
+    <table class="table table-sm small align-middle">
+      <thead><tr><th>N°</th><th>Horodatage (UTC)</th><th>Rôle</th><th>Utilisateur</th><th>Action</th><th>Objet</th><th>Détails</th><th>IP</th><th>Empreinte</th></tr></thead>
+      <tbody>
+      {% for e in pagination.items %}
+      <tr>
+        <td>{{ e.id }}</td><td class="text-nowrap">{{ e.horodatage|dt }}</td><td>{{ e.role }}</td><td>{{ e.user_id or 'Non précisé' }}</td>
+        <td><code>{{ e.action }}</code></td><td>{{ e.objet_type or '' }} {{ e.objet_id or '' }}</td><td>{{ e.details or '' }}</td><td>{{ e.ip or '' }}</td>
+        <td class="font-monospace empreinte" title="{{ e.hash }}">{{ e.hash[:12] }}…</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<nav class="mt-4 d-flex gap-2">
+  {% if pagination.has_prev %}<a class="btn btn-soft" href="{{ url_for('admin.journal', page=pagination.prev_num, action=action) }}"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Plus récent</a>{% endif %}
+  {% if pagination.has_next %}<a class="btn btn-soft" href="{{ url_for('admin.journal', page=pagination.next_num, action=action) }}">Plus ancien<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>{% endif %}
 </nav>
 {% endblock %}

@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ r.titre }}{% endblock %}
+{% block cadre %}cadre-moyen{% endblock %}
 {% block content %}
-<article class="mx-auto mw-760" {% if r.langue %}lang="{{ r.langue }}"{% endif %}>
+<article class="" {% if r.langue %}lang="{{ r.langue }}"{% endif %}>
   <a href="{{ url_for('public.prevention') }}" class="small fw-semibold text-decoration-none"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>{{ t('prevention') }}</a>
   <div class="surface p-4 p-lg-5 mt-3 carte-ressource sans-survol public-{{ r.public }}">
     <h1 class="fw-bold mb-2">{{ r.titre }}</h1>
@@ -9,7 +10,7 @@
     <div class="contenu-ressource">{{ r.contenu|texte_riche }}</div>
   </div>
 </article>
-<aside class="mx-auto mw-760 bande-pro p-4 mt-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+<aside class=" bande-pro p-4 mt-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
   <div><h2 class="h6 fw-bold mb-0">{{ t('tu_vis') }}</h2><div class="small texte-doux">{{ t('tu_vis_aide') }}</div></div>
   <a href="{{ url_for('public.signaler') }}" class="btn btn-accent"><i class="bi bi-megaphone-fill me-1" aria-hidden="true"></i>{{ t('signaler') }}</a>
 </aside>

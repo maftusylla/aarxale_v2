@@ -3,12 +3,12 @@
 {% block title %}Outil d'analyse{% endblock %}
 {% block body_class %}espace-pro{% endblock %}
 {% block content %}
-<h1 class="h4 fw-bold">Outil d'analyse d'un message</h1>
-<p class="text-muted small">Teste le mécanisme de détection sur un texte en français, en wolof ou mélangé. Le texte n'est pas enregistré.
-  {% if not modele %}<span class="text-warning"><i class="bi bi-exclamation-triangle"></i> Modèle non entraîné : seul le lexique est utilisé.</span>{% endif %}</p>
+<div class="page-entete"><div><div class="eyebrow">Suivi</div><h1>Outil d'analyse d'un message</h1>
+<p>Teste le mécanisme de détection sur un texte en français, en wolof ou mélangé. Le texte n'est pas enregistré.
+  {% if not modele %}<span class="text-warning"><i class="bi bi-exclamation-triangle"></i> Modèle non entraîné : seul le lexique est utilisé.</span>{% endif %}</p></div></div>
 <div class="row g-4">
   <div class="col-lg-6">
-    <form method="post" class="card card-body shadow-sm">
+    <form method="post" class="panneau panneau-corps">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <textarea name="texte" rows="6" class="form-control mb-2" required maxlength="3000" placeholder="Ex. : Dinaa la dor ellegi à la sortie">{{ texte }}</textarea>
       <button class="btn btn-primary">Analyser</button>
@@ -16,17 +16,17 @@
   </div>
   <div class="col-lg-6">
     {% if resultat %}
-    <div class="card shadow-sm">
-      <div class="card-body">
+    <div class="panneau">
+      <div class="panneau-corps">
         <div class="fs-5 mb-2">{{ m.badge_detection(resultat.niveau, resultat.score) }}</div>
         <div class="progress progress-moyen mb-3" role="progressbar" aria-label="Score de détection" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ (resultat.score * 100)|round|int }}"><div class="progress-bar {{ 'bg-danger' if resultat.score >= 0.6 else ('bg-warning' if resultat.score >= 0.35 else 'bg-success') }}" data-largeur="{{ (resultat.score * 100)|round|int }}"></div></div>
         <table class="table table-sm small mb-0">
           <tr><th>Méthode</th><td>{{ resultat.methode }}</td></tr>
           <tr><th>Score lexique</th><td>{{ resultat.score_lexique }}</td></tr>
-          <tr><th>Score modèle</th><td>{{ resultat.score_modele if resultat.score_modele is not none else '—' }}</td></tr>
-          <tr><th>Catégories</th><td>{{ resultat.categories|join(', ') or '—' }}</td></tr>
-          <tr><th>Termes</th><td>{% for tm in resultat.termes %}<code>{{ tm }}</code> {% else %}—{% endfor %}</td></tr>
-          <tr><th>Langues repérées</th><td>{{ resultat.langues|join(', ') or '—' }}</td></tr>
+          <tr><th>Score modèle</th><td>{{ resultat.score_modele if resultat.score_modele is not none else 'Non précisé' }}</td></tr>
+          <tr><th>Catégories</th><td>{{ resultat.categories|join(', ') or 'Non précisé' }}</td></tr>
+          <tr><th>Termes</th><td>{% for tm in resultat.termes %}<code>{{ tm }}</code> {% else %}Aucun{% endfor %}</td></tr>
+          <tr><th>Langues repérées</th><td>{{ resultat.langues|join(', ') or 'Non précisé' }}</td></tr>
           <tr><th>Catégorie critique</th><td>{{ 'Oui' if resultat.critique else 'Non' }}</td></tr>
         </table>
       </div>

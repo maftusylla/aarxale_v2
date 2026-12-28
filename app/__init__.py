@@ -88,13 +88,13 @@ def _template_helpers(app):
     @app.template_filter("dt")
     def format_dt(v, avec_heure=True):
         if not v:
-            return "—"
+            return "Non précisé"
         return v.strftime("%d/%m/%Y %H:%M" if avec_heure else "%d/%m/%Y")
 
     @app.template_filter("taille")
     def format_taille(n):
         if not n:
-            return "—"
+            return "Non précisé"
         for unite in ("o", "Ko", "Mo"):
             if n < 1024:
                 return f"{n:.0f} {unite}"

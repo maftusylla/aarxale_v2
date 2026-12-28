@@ -3,12 +3,12 @@
 {% block title %}File des dossiers{% endblock %}
 {% block body_class %}espace-pro{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+<div class="page-entete">
   <div>
-    <div class="eyebrow mb-1">Espace acteur habilité</div>
-    <h1 class="h2 page-titre mb-0">File des dossiers</h1>
+    <div class="eyebrow">Espace acteur habilité</div>
+    <h1>File des dossiers</h1>
+    <p>Triés par urgence, puis du plus ancien au plus récent.</p>
   </div>
-  <div class="small texte-doux"><i class="bi bi-sort-down me-1" aria-hidden="true"></i>Triés par urgence, puis du plus ancien au plus récent</div>
 </div>
 
 <div class="row g-3 mb-4">
@@ -81,22 +81,20 @@
   <div class="table-responsive">
   <table class="table table-hover align-middle mb-0 table-cartes">
     <caption class="visually-hidden">Dossiers {{ page.total }} au total, triés par urgence</caption>
-    <thead class="table-light">
-      <tr><th scope="col">Urgence</th><th scope="col">Référence</th><th scope="col">Situation</th><th scope="col">Détection</th><th scope="col">Statut</th><th scope="col">Assigné</th><th scope="col">Reçu</th></tr>
+    <thead>
+      <tr><th scope="col">Urgence</th><th scope="col">Dossier</th><th scope="col">Détection</th><th scope="col">Statut</th><th scope="col">Reçu</th></tr>
     </thead>
     <tbody>
       {% for s in dossiers %}
       <tr class="ligne-cliquable" data-urgence="{{ s.urgence }}" data-href="{{ url_for('acteur.dossier', reference=s.reference) }}">
         <td>{{ m.badge_urgence(s.urgence) }} <span class="small texte-doux" title="Score d'urgence">{{ s.score_urgence }}</span></td>
-        <td><a href="{{ url_for('acteur.dossier', reference=s.reference) }}" class="fw-bold text-decoration-none font-monospace small">{{ s.reference }}</a></td>
-        <td><div class="d-flex gap-2 align-items-center">{{ m.icone_categorie(s.categorie) }}<div><div class="fw-semibold">{{ s.categorie_libelle }}</div><div class="small texte-doux">{{ s.plateforme or '—' }} · {{ DECLARANTS.get(s.declarant_type) }}{% if not s.declarant_id %} · anonyme{% endif %}</div></div></div></td>
+        <td><div class="d-flex gap-3 align-items-center">{{ m.icone_categorie(s.categorie) }}<div><div class="fw-semibold">{{ s.categorie_libelle }}</div><div class="small texte-doux"><a href="{{ url_for('acteur.dossier', reference=s.reference) }}" class="fw-semibold text-decoration-none font-monospace">{{ s.reference }}</a>, {{ s.plateforme or 'application non précisée' }}, {{ DECLARANTS.get(s.declarant_type) }}{% if not s.declarant_id %} anonyme{% endif %}</div></div></div></td>
         <td data-libelle="Détection">{{ m.badge_detection(s.detection.get('niveau'), s.score_detection) }}</td>
         <td data-libelle="Statut">{{ m.badge_statut(s.statut) }}</td>
-        <td class="small" data-libelle="Assigné">{{ s.acteur.libelle if s.acteur else '—' }}</td>
-        <td class="small text-nowrap" data-libelle="Reçu">{{ s.cree_le|dt }}</td>
+        <td class="small text-nowrap" data-libelle="Reçu">{{ s.cree_le|dt }}<div class="texte-doux">{{ s.acteur.libelle if s.acteur else 'Non assigné' }}</div></td>
       </tr>
       {% else %}
-      <tr><td colspan="7" class="text-center texte-doux py-5">
+      <tr><td colspan="5" class="text-center texte-doux py-5">
         <span class="icone-pastille ip-teal mb-2" aria-hidden="true"><i class="bi bi-inbox"></i></span>
         <div>Aucun dossier ne correspond{% if actifs %} à ces filtres. <a href="{{ url_for('acteur.file') }}">Tout réinitialiser</a>{% else %}.{% endif %}</div>
       </td></tr>

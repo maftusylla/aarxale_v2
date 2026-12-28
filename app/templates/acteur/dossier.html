@@ -44,12 +44,12 @@
       <div class="card-header fw-semibold">Informations</div>
       <div class="card-body">
         <dl class="row small mb-0">
-          <dt class="col-sm-3">Déclarant</dt><dd class="col-sm-9">{{ DECLARANTS.get(s.declarant_type) }}{% if s.declarant %} ({{ s.declarant.pseudonyme }}){% else %} — anonyme{% endif %}</dd>
+          <dt class="col-sm-3">Déclarant</dt><dd class="col-sm-9">{{ DECLARANTS.get(s.declarant_type) }}{% if s.declarant %} ({{ s.declarant.pseudonyme }}){% else %}, anonyme{% endif %}</dd>
           <dt class="col-sm-3">Victime</dt><dd class="col-sm-9">{{ s.victime.pseudonyme if s.victime else 'non inscrite' }} · {{ s.victime_tranche_age or 'âge non précisé' }}</dd>
-          <dt class="col-sm-3">Application</dt><dd class="col-sm-9">{{ s.plateforme or '—' }}</dd>
-          <dt class="col-sm-3">Début des faits</dt><dd class="col-sm-9">{{ s.date_faits.strftime('%d/%m/%Y') if s.date_faits else '—' }} · {{ FREQUENCES.get(s.frequence, '—') }}</dd>
-          <dt class="col-sm-3">Auteur présumé</dt><dd class="col-sm-9">{{ AUTEUR_TYPES.get(s.auteur_type, '—') }}</dd>
-          <dt class="col-sm-3">Établissement</dt><dd class="col-sm-9">{{ s.etablissement.nom if s.etablissement else '—' }}</dd>
+          <dt class="col-sm-3">Application</dt><dd class="col-sm-9">{{ s.plateforme or 'Non précisé' }}</dd>
+          <dt class="col-sm-3">Début des faits</dt><dd class="col-sm-9">{{ s.date_faits.strftime('%d/%m/%Y') if s.date_faits else 'Non précisé' }} · {{ FREQUENCES.get(s.frequence, 'Non précisé') }}</dd>
+          <dt class="col-sm-3">Auteur présumé</dt><dd class="col-sm-9">{{ AUTEUR_TYPES.get(s.auteur_type, 'Non précisé') }}</dd>
+          <dt class="col-sm-3">Établissement</dt><dd class="col-sm-9">{{ s.etablissement.nom if s.etablissement else 'Non précisé' }}</dd>
           <dt class="col-sm-3">Partage</dt><dd class="col-sm-9">Parents : {{ 'oui' if s.partage_parents else 'non' }} · Établissement : {{ 'oui' if s.partage_ecole else 'non' }}</dd>
         </dl>
         <hr>
@@ -64,7 +64,7 @@
         <span class="small text-muted fw-normal">Chaque consultation est journalisée</span>
       </div>
       <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
+        <table class="table table-sm align-middle mb-0 table-preuves">
           <thead class="table-light"><tr><th>Élément</th><th>Déposé</th><th>Détection</th><th>Intégrité (SHA-256)</th><th></th></tr></thead>
           <tbody>
           {% for p in s.preuves %}
@@ -76,7 +76,7 @@
               {% if p.commentaire %}<div class="text-muted fst-italic">{{ p.commentaire }}</div>{% endif %}
             </td>
             <td class="small text-nowrap">{{ p.cree_le|dt }}</td>
-            <td>{% if p.score_detection is not none %}{{ m.badge_detection('abusif' if p.score_detection >= 0.6 else ('a_verifier' if p.score_detection >= 0.35 else 'aucun'), p.score_detection) }}{% else %}—{% endif %}</td>
+            <td>{% if p.score_detection is not none %}{{ m.badge_detection('abusif' if p.score_detection >= 0.6 else ('a_verifier' if p.score_detection >= 0.35 else 'aucun'), p.score_detection) }}{% else %}Non évalué{% endif %}</td>
             <td class="small">
               {% if integrite[p.id] %}<span class="text-success"><i class="bi bi-shield-check"></i> intacte</span>{% else %}<span class="text-danger"><i class="bi bi-shield-x"></i> ALTÉRÉE</span>{% endif %}
               <div class="font-monospace text-muted empreinte" title="{{ p.sha256 }}">{{ p.sha256[:20] }}…</div>
@@ -126,9 +126,9 @@
     <div class="card shadow-sm mb-4">
       <div class="card-header fw-semibold"><i class="bi bi-cpu" aria-hidden="true"></i> Détection assistée</div>
       <div class="card-body small">
-        <div class="mb-2">{{ m.badge_detection(det.get('niveau'), det.get('score')) }} <span class="text-muted">méthode : {{ det.get('methode', '—') }}</span></div>
+        <div class="mb-2">{{ m.badge_detection(det.get('niveau'), det.get('score')) }} <span class="text-muted">méthode : {{ det.get('methode', 'Non précisé') }}</span></div>
         <div class="progress progress-fin mb-2" role="progressbar" aria-label="Score de détection" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ((det.get('score') or 0) * 100)|round|int }}"><div class="progress-bar {{ 'bg-danger' if (det.get('score') or 0) >= 0.6 else ('bg-warning' if (det.get('score') or 0) >= 0.35 else 'bg-success') }}" data-largeur="{{ ((det.get('score') or 0) * 100)|round|int }}"></div></div>
-        <div>Lexique : <strong>{{ det.get('score_lexique', '—') }}</strong> · Modèle : <strong>{{ det.get('score_modele') if det.get('score_modele') is not none else 'non entraîné' }}</strong></div>
+        <div>Lexique : <strong>{{ det.get('score_lexique', 'Non précisé') }}</strong> · Modèle : <strong>{{ det.get('score_modele') if det.get('score_modele') is not none else 'non entraîné' }}</strong></div>
         {% if det.get('categories') %}<div class="mt-2">Catégories : {% for c in det.categories %}<span class="badge text-bg-light border">{{ c }}</span> {% endfor %}</div>{% endif %}
         {% if det.get('termes') %}<div class="mt-2">Termes repérés : {% for tm in det.termes %}<code>{{ tm }}</code>{{ ', ' if not loop.last }}{% endfor %}</div>{% endif %}
         {% if det.get('langues') %}<div class="mt-1">Langues : {{ det.langues|join(', ') }}</div>{% endif %}
@@ -181,7 +181,7 @@
           <label for="t-structure" class="visually-hidden">Structure d'orientation</label>
           <select name="structure_id" id="t-structure" class="form-select form-select-sm mb-2" required>
             <option value="">Choisir une structure…</option>
-            {% for st in structures %}<option value="{{ st.id }}" {{ 'selected' if suggestions and st.id == suggestions[0].id and not s.structure }}>{{ st.type_libelle }} — {{ st.nom }}</option>{% endfor %}
+            {% for st in structures %}<option value="{{ st.id }}" {{ 'selected' if suggestions and st.id == suggestions[0].id and not s.structure }}>{{ st.type_libelle }} : {{ st.nom }}</option>{% endfor %}
           </select>
           <label for="t-message" class="visually-hidden">Explication pour la victime</label>
           <textarea name="message" id="t-message" class="form-control form-control-sm mb-2" rows="2" maxlength="1000" placeholder="Explication pour la victime (facultatif)"></textarea>

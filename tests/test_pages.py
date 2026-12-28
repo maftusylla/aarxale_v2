@@ -28,7 +28,9 @@ def test_wolof(client):
     ("ecole.pikine", ["/ecole/", "/dossiers/nouveau"]),
     ("acteur.cape", ["/acteur/", "/acteur/?statut=tous", "/acteur/?urgence=critique", "/acteur/analyse"]),
     ("admin", ["/admin/", "/admin/utilisateurs", "/admin/utilisateurs?attente=1", "/admin/etablissements",
-               "/admin/structures", "/admin/structures?edit=1", "/admin/ressources", "/admin/ressources?edit=1",
+               "/admin/structures", "/admin/structures/nouveau", "/admin/structures/1/modifier", "/admin/ressources",
+               "/admin/ressources/nouveau", "/admin/ressources/1/modifier", "/admin/etablissements/nouveau",
+               "/admin/etablissements/1/modifier", "/admin/utilisateurs/nouveau", "/admin/utilisateurs/1/modifier",
                "/admin/journal", "/admin/modele", "/acteur/"]),
 ])
 def test_pages_par_role(login, pseudo, urls):

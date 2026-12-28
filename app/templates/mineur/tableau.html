@@ -20,8 +20,8 @@
   </div>
 </section>
 
-<div class="row g-4">
-  <div class="col-lg-8">
+<div class="deux-colonnes">
+  <div>
     <div class="d-flex justify-content-between align-items-center mb-3">
       <h2 class="h4 fw-bold mb-0">{{ t('mes_dossiers') }}</h2>
       <span class="badge rounded-pill text-bg-light border">{{ dossiers|length }}</span>
@@ -36,7 +36,7 @@
           <div class="card-body p-4">
             <h3 class="h6 fw-bold">{{ r.titre }}</h3>
             <p class="small texte-doux mb-2">{{ r.resume }}</p>
-            <span class="lire" aria-hidden="true">{{ t('lire') }} →</span>
+            <span class="lire" aria-hidden="true">{{ t('lire') }}</span>
           </div>
         </a>
       </div>
@@ -44,8 +44,8 @@
     </div>
   </div>
 
-  <div class="col-lg-4">
-    <div class="surface p-4 mb-4">
+  <div class="collant d-grid gap-4">
+    <div class="surface p-4">
       <div class="d-flex gap-3 align-items-center mb-3">
         <span class="icone-pastille ip-violet" aria-hidden="true"><i class="bi bi-link-45deg"></i></span>
         <div><h2 class="h6 fw-bold mb-0">{{ t('lier_parent') }}</h2><div class="small texte-doux">{{ t('lier_parent_aide') }}</div></div>

@@ -92,7 +92,6 @@
 .auth-form { padding: clamp(1.5rem, 4vw, 2.75rem); }
 
 /* --- Espace professionnel ---------------------------------------------- */
-.espace-pro main { max-width: 1440px; }
 
 /* --- Pied de page ------------------------------------------------------ */
 .pied { background: var(--ax-brand-950); color: var(--ax-on-dark); margin-top: var(--ax-space-section); position: relative; }

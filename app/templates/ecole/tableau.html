@@ -2,43 +2,40 @@
 {% import "partials/macros.html" as m with context %}
 {% block title %}Espace établissement{% endblock %}
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-  <div>
-    <h1 class="h3 fw-bold mb-0">Espace établissement</h1>
-    <div class="text-muted">{{ current_user.etablissement.nom if current_user.etablissement else 'Établissement non renseigné' }}</div>
-  </div>
-  <a href="{{ url_for('dossiers.nouveau') }}" class="btn btn-primary"><i class="bi bi-megaphone-fill"></i> Signaler une situation</a>
+<div class="page-entete">
+  <div><div class="eyebrow">Espace établissement</div><h1>{{ current_user.etablissement.nom if current_user.etablissement else 'Établissement non renseigné' }}</h1><p>Dossiers signalés par l'établissement ou partagés par les élèves, et actions de sensibilisation.</p></div>
+  <a href="{{ url_for('dossiers.nouveau') }}" class="btn btn-accent btn-lg"><i class="bi bi-megaphone-fill me-2" aria-hidden="true"></i>Signaler une situation</a>
 </div>
-<div class="row g-4">
-  <div class="col-lg-7">
-    <h2 class="h5 fw-bold">Dossiers concernant l'établissement</h2>
+<div class="deux-colonnes">
+  <div>
+    <h2 class="h4 fw-bold mb-1">Dossiers concernant l'établissement</h2>
     <p class="small text-muted">Dossiers signalés par l'établissement ou partagés par les élèves.</p>
     {{ m.liste_dossiers(dossiers, "Aucun dossier.") }}
 
-    <h2 class="h5 fw-bold mt-5">Actions de sensibilisation</h2>
+    <h2 class="h4 fw-bold mt-5 mb-3">Actions de sensibilisation</h2>
     <div class="table-responsive">
       <table class="table table-sm">
         <thead><tr><th>Date</th><th>Action</th><th>Participants</th></tr></thead>
         <tbody>
           {% for a in actions %}
-          <tr><td>{{ a.date.strftime('%d/%m/%Y') if a.date }}</td><td>{{ a.titre }}<div class="small text-muted">{{ a.description }}</div></td><td>{{ a.participants or '—' }}</td></tr>
+          <tr><td>{{ a.date.strftime('%d/%m/%Y') if a.date }}</td><td>{{ a.titre }}<div class="small text-muted">{{ a.description }}</div></td><td>{{ a.participants or 'Non précisé' }}</td></tr>
           {% else %}<tr><td colspan="3" class="text-muted">Aucune action enregistrée.</td></tr>{% endfor %}
         </tbody>
       </table>
     </div>
-    <form method="post" action="{{ url_for('ecole.ajouter_action') }}" class="card card-body bg-light">
+    <form method="post" action="{{ url_for('ecole.ajouter_action') }}" class="panneau panneau-corps mt-3">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="row g-2">
+      <div class="row g-3">
         <div class="col-md-6"><input name="titre" class="form-control" placeholder="Ex. : Causerie classe de 4e B" required></div>
         <div class="col-md-3"><input name="date" type="date" class="form-control"></div>
         <div class="col-md-3"><input name="participants" type="number" min="0" class="form-control" placeholder="Participants"></div>
         <div class="col-12"><textarea name="description" class="form-control" rows="2" placeholder="Description"></textarea></div>
       </div>
-      <button class="btn btn-outline-primary btn-sm mt-2 align-self-start">Enregistrer l'action</button>
+      <button class="btn btn-primary mt-3 align-self-start">Enregistrer l'action</button>
     </form>
   </div>
-  <div class="col-lg-5">
-    <div class="card shadow-sm mb-4">
+  <div class="collant d-grid gap-4">
+    <div class="card">
       <div class="card-body">
         <h2 class="h6 fw-bold">Situations signalées dans l'établissement</h2>
         <p class="small text-muted">Chiffres agrégés, sans données individuelles.</p>
@@ -47,7 +44,7 @@
         {% else %}<p class="small text-muted">Aucune donnée.</p>{% endfor %}
       </div>
     </div>
-    <div class="card shadow-sm">
+    <div class="card">
       <div class="card-body">
         <h2 class="h6 fw-bold">Guides</h2>
         {% for r in ressources %}<div><a href="{{ url_for('public.ressource', slug=r.slug) }}" class="small">{{ r.titre }}</a></div>{% endfor %}

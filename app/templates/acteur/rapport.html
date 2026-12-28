@@ -7,8 +7,8 @@
 </head>
 <body>
   <header>
-    <div><strong>AarXale</strong> — Rapport de dossier</div>
-    <div>CONFIDENTIEL — données concernant un mineur</div>
+    <div><strong>AarXale</strong> · Rapport de dossier</div>
+    <div>CONFIDENTIEL : données concernant un mineur</div>
   </header>
   <h1>Dossier {{ s.reference }}</h1>
   <p class="meta">Dernière mise à jour : {{ s.maj_le|dt }} · Statut : {{ s.statut_libelle }} · Urgence : {{ s.urgence_libelle }} ({{ s.score_urgence }} pts)</p>
@@ -16,11 +16,11 @@
   <h2>1. Faits signalés</h2>
   <table>
     <tr><th>Catégorie</th><td>{{ s.categorie_libelle }}</td></tr>
-    <tr><th>Application</th><td>{{ s.plateforme or '—' }}</td></tr>
-    <tr><th>Début des faits</th><td>{{ s.date_faits.strftime('%d/%m/%Y') if s.date_faits else '—' }} — {{ FREQUENCES.get(s.frequence, '—') }}</td></tr>
-    <tr><th>Auteur présumé</th><td>{{ AUTEUR_TYPES.get(s.auteur_type, '—') }}</td></tr>
+    <tr><th>Application</th><td>{{ s.plateforme or 'Non précisé' }}</td></tr>
+    <tr><th>Début des faits</th><td>{{ s.date_faits.strftime('%d/%m/%Y') if s.date_faits else 'Non précisé' }}, {{ FREQUENCES.get(s.frequence, 'Non précisé') }}</td></tr>
+    <tr><th>Auteur présumé</th><td>{{ AUTEUR_TYPES.get(s.auteur_type, 'Non précisé') }}</td></tr>
     <tr><th>Déclarant</th><td>{{ DECLARANTS.get(s.declarant_type) }}{% if not s.declarant_id %} (anonyme){% endif %}</td></tr>
-    <tr><th>Âge de la victime</th><td>{{ s.victime_tranche_age or '—' }}</td></tr>
+    <tr><th>Âge de la victime</th><td>{{ s.victime_tranche_age or 'Non précisé' }}</td></tr>
     <tr><th>Danger immédiat</th><td>{{ 'Oui' if s.danger_immediat else 'Non' }}</td></tr>
     <tr><th>Contenu intime</th><td>{{ 'Oui' if s.contenu_intime else 'Non' }}</td></tr>
     <tr><th>Reçu le</th><td>{{ s.cree_le|dt }}</td></tr>
@@ -43,7 +43,7 @@
   </table>
 
   <h2>3. Analyse assistée</h2>
-  <p>Score : {{ det.get('score') }} ({{ det.get('libelle') }}) — catégories : {{ (det.get('categories') or ['aucune'])|join(', ') }}.</p>
+  <p>Score : {{ det.get('score') }} ({{ det.get('libelle') }}). Catégories : {{ (det.get('categories') or ['aucune'])|join(', ') }}.</p>
   <ul>{% for mo in det.get('motifs_urgence', []) %}<li>{{ mo }}</li>{% endfor %}</ul>
 
   <h2>4. Orientation</h2>

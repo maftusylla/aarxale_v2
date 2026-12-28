@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Modifier la structure' if e else 'Ajouter une structure' }}{% endblock %}
+{% block cadre %}cadre-moyen{% endblock %}
+{% block content %}
+<a href="{{ url_for('admin.structures') }}" class="lien-retour"><i class="bi bi-arrow-left" aria-hidden="true"></i> Retour à la liste</a>
+<div class="page-entete">
+  <div>
+    <div class="eyebrow">Gestion</div>
+    <h1>{{ 'Modifier la structure' if e else 'Ajouter une structure' }}</h1>
+    <p>Coordonnées vers lesquelles une victime peut être orientée.</p>
+  </div>
+</div>
+<form method="post" class="panneau" novalidate>
+  <div class="panneau-corps champs champs-2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="pleine"><label class="form-label" for="s-nom">Nom</label><input name="nom" id="s-nom" class="form-control" required value="{{ saisie.nom if saisie else '' }}"></div>
+    <div><label class="form-label" for="s-type">Type</label><select name="type" id="s-type" class="form-select">{% for k, v in TYPES_STRUCTURE.items() %}<option value="{{ k }}" {{ 'selected' if saisie and saisie.type == k }}>{{ v }}</option>{% endfor %}</select></div>
+    <div><label class="form-label" for="s-tel">Téléphone</label><input name="telephone" id="s-tel" class="form-control" value="{{ saisie.telephone if saisie and saisie.telephone else '' }}"></div>
+    <div><label class="form-label" for="s-reg">Région</label><input name="region" id="s-reg" class="form-control" value="{{ saisie.region if saisie and saisie.region else '' }}"></div>
+    <div><label class="form-label" for="s-adr">Adresse</label><input name="adresse" id="s-adr" class="form-control" value="{{ saisie.adresse if saisie and saisie.adresse else '' }}"></div>
+    <div class="pleine"><label class="form-label" for="s-desc">Description</label><textarea name="description" id="s-desc" class="form-control" rows="4">{{ saisie.description if saisie and saisie.description else '' }}</textarea></div>
+    <div class="form-check"><input type="checkbox" class="form-check-input" name="urgence" value="1" id="urg" {{ 'checked' if saisie and saisie.urgence }}><label class="form-check-label" for="urg">Afficher sur la page urgence</label></div>
+    <div class="form-check"><input type="checkbox" class="form-check-input" name="actif" value="1" id="act" {{ 'checked' if not saisie or saisie.actif }}><label class="form-check-label" for="act">Active</label></div>
+  </div>
+  <div class="panneau-pied d-flex flex-wrap gap-2 justify-content-end">
+    <a class="btn btn-link" href="{{ url_for('admin.structures') }}">Annuler</a>
+    <button class="btn btn-primary"><i class="bi bi-check2 me-1" aria-hidden="true"></i>Enregistrer</button>
+  </div>
+</form>
+{% endblock %}

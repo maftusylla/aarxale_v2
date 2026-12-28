@@ -1,0 +1,133 @@
+/* =========================================================================
+   AarXale : coque de l'application
+   - en-tête public allégé, menu mobile
+   - espace professionnel : barre latérale + contenu centré
+   - cadres de page (étroit, moyen, large) et gabarits de page
+   ========================================================================= */
+
+/* --- Liens de navigation (partagés) ------------------------------------- */
+.lien-nav { display: inline-flex; align-items: center; gap: .6rem; padding: .55rem .9rem; border-radius: 10px; font-weight: 600; color: var(--ax-ink-2); text-decoration: none; white-space: nowrap; position: relative; }
+.lien-nav i { font-size: 1.05rem; color: var(--ax-muted); }
+.lien-nav:hover { background: var(--ax-brand-50); color: var(--ax-brand-800); }
+.lien-nav.actif { background: var(--ax-brand-50); color: var(--ax-brand-800); }
+.lien-nav.actif i { color: var(--ax-brand-600); }
+
+.btn-icone { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--ax-line); background: #fff; color: var(--ax-ink); text-decoration: none; padding: 0; line-height: 1; }
+.btn-icone:hover { background: var(--ax-brand-50); border-color: var(--ax-brand-200); color: var(--ax-brand-800); }
+.btn-icone:focus-visible { box-shadow: var(--ax-ring); outline: none; }
+
+/* --- En-tête public ----------------------------------------------------- */
+.entete-public { background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: saturate(1.4) blur(8px); backdrop-filter: saturate(1.4) blur(8px); border-bottom: 1px solid var(--ax-line); }
+.entete-in { display: flex; align-items: center; gap: 1.5rem; min-height: var(--ax-header-h); }
+.entete-liens { gap: .25rem; margin-left: .5rem; }
+.entete-actions { display: flex; align-items: center; gap: .6rem; }
+.entete-public .btn-quitter { display: inline-flex; align-items: center; gap: .4rem; padding: .5rem .85rem; border-radius: 10px; font-size: var(--ax-text-sm); text-decoration: none; }
+.lien-connexion { align-items: center; padding: .5rem .9rem; font-weight: 700; color: var(--ax-brand-800); border-radius: 10px; text-decoration: none; }
+.lien-connexion:hover { background: var(--ax-brand-50); color: var(--ax-brand-900); }
+.btn-utilisateur { display: flex; align-items: center; gap: .5rem; background: #fff; border: 1px solid var(--ax-line); border-radius: 999px; padding: .25rem .8rem .25rem .3rem; font-weight: 600; color: var(--ax-ink); max-width: 230px; }
+.btn-utilisateur:hover { background: var(--ax-brand-50); }
+.btn-utilisateur::after { margin-left: .15rem; }
+.menu-plus { min-width: 230px; }
+.menu-mobile { width: min(88vw, 360px); }
+.menu-mobile .lien-nav { padding: .8rem .9rem; font-size: 1.0625rem; }
+.filtre-puce.actif { background: var(--ax-brand-600); color: #fff; border-color: var(--ax-brand-600); }
+
+/* --- Espace professionnel : coque -------------------------------------- */
+.coque { min-height: 100vh; }
+@media (min-width: 992px) { .coque { display: grid; grid-template-columns: 280px minmax(0, 1fr); } }
+.coque-haut { position: sticky; top: 0; z-index: 1030; display: flex; justify-content: space-between; align-items: center; padding: .6rem 1rem; background: var(--ax-brand-950); }
+.coque-haut .marque { color: #fff; }
+.coque-haut .marque span { color: var(--ax-sun-500); }
+.coque-haut .btn-icone { background: transparent; border-color: rgba(255, 255, 255, .25); color: #fff; }
+
+.barre-laterale { --bs-offcanvas-bg: var(--ax-brand-950); --bs-offcanvas-color: var(--ax-on-dark); --bs-offcanvas-width: 300px; background: var(--ax-brand-950); color: var(--ax-on-dark); }
+.barre-laterale .offcanvas-header { border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.barre-laterale .marque { color: #fff; }
+.barre-laterale .marque span { color: var(--ax-sun-500); }
+@media (min-width: 992px) { .barre-laterale { position: sticky !important; top: 0; height: 100vh !important; overflow: hidden; background-color: var(--ax-brand-950) !important; } }
+.barre-contenu { display: flex; flex-direction: column; width: 100%; min-height: 0; padding: 1.25rem 1rem; overflow-y: auto; }
+.barre-marque { align-items: center; gap: .75rem; text-decoration: none; padding: .25rem .5rem 1.25rem; }
+.barre-marque small { display: block; color: var(--ax-on-dark-2); font-size: var(--ax-text-xs); margin-top: .1rem; }
+.barre-nav { display: grid; gap: .15rem; align-content: start; flex: 1 1 auto; }
+.barre-titre { margin: 1.2rem .9rem .35rem; font-size: var(--ax-text-xs); font-weight: 700; color: var(--ax-on-dark-2); }
+.barre-titre:first-child { margin-top: .25rem; }
+.barre-nav .lien-nav { color: #cfe8e7; }
+.barre-nav .lien-nav i { color: #8ccfce; }
+.barre-nav .lien-nav:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.barre-nav .lien-nav.actif { background: rgba(249, 164, 6, .15); color: #fff; }
+.barre-nav .lien-nav.actif i { color: var(--ax-sun-500); }
+.barre-nav .lien-nav.actif::before { content: ""; position: absolute; left: -1rem; top: 22%; bottom: 22%; width: 4px; border-radius: 0 4px 4px 0; background: var(--ax-sun-500); }
+.barre-bas { border-top: 1px solid rgba(255, 255, 255, .12); padding-top: 1rem; margin-top: 1rem; display: grid; gap: .9rem; }
+.barre-liens { display: flex; flex-wrap: wrap; gap: .25rem 1rem; padding-inline: .9rem; font-size: var(--ax-text-sm); }
+.barre-liens a { color: var(--ax-on-dark-2); text-decoration: none; }
+.barre-liens a:hover { color: #fff; text-decoration: underline; }
+.barre-compte { display: flex; align-items: center; gap: .6rem; background: rgba(255, 255, 255, .06); border-radius: 12px; padding: .6rem; color: #fff; }
+.barre-role { color: var(--ax-on-dark-2); }
+.barre-compte .btn-icone { width: 36px; height: 36px; background: transparent; border-color: transparent; color: #cfe8e7; }
+.barre-compte .btn-icone:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+
+.coque-contenu { min-width: 0; padding: clamp(1.25rem, 3vw, 2.5rem) clamp(1rem, 3vw, 2.75rem) 3.5rem; }
+
+/* --- Cadres de page ------------------------------------------------------ */
+.page { width: 100%; max-width: 1180px; margin-inline: auto; }
+.page.cadre-moyen { max-width: 900px; }
+.page.cadre-etroit { max-width: 640px; }
+.page-publique { padding-block: clamp(2rem, 4vw, 3.5rem); }
+.page-publique .page { max-width: 1140px; }
+.page-publique .page.cadre-moyen { max-width: 900px; }
+.page-publique .page.cadre-etroit { max-width: 640px; }
+
+/* --- Gabarits de page ----------------------------------------------------- */
+.page-entete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem 1.5rem; margin-bottom: 1.75rem; }
+.page-entete h1 { margin: 0; font-size: var(--ax-text-2xl); }
+.page-entete p { margin: .35rem 0 0; color: var(--ax-muted); max-width: 60ch; }
+.page-entete .eyebrow { margin-bottom: .35rem; }
+.page-centre { text-align: center; max-width: 620px; margin: 0 auto 2rem; }
+.page-centre p { color: var(--ax-muted); }
+
+.deux-colonnes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+@media (min-width: 1200px) { .deux-colonnes { grid-template-columns: minmax(0, 1fr) 340px; } .deux-colonnes.large { grid-template-columns: minmax(0, 1fr) 400px; } .deux-colonnes > .collant { position: sticky; top: 1.5rem; } }
+.panneau { background: var(--ax-surface); border: 1px solid var(--ax-line); border-radius: var(--ax-radius); }
+.panneau-tete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--ax-line); }
+.panneau-tete h2 { margin: 0; font-size: var(--ax-text-lg); }
+.panneau-corps { padding: 1.25rem; }
+.panneau .table { margin-bottom: 0; }
+.panneau .table > :not(caption) > * > * { padding: .85rem 1.25rem; }
+.champs { display: grid; gap: 1rem; }
+.pied-coque { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--ax-line); color: var(--ax-muted); font-size: var(--ax-text-sm); }
+
+/* --- Listes de sélection (ressources, etc.) ------------------------------ */
+.liste-selection { list-style: none; margin: 0; padding: 0; }
+.liste-selection li + li { border-top: 1px solid var(--ax-line); }
+.liste-selection a { display: block; padding: 1rem 1.25rem; color: inherit; text-decoration: none; border-left: 4px solid transparent; }
+.liste-selection a:hover { background: var(--ax-brand-50); }
+.liste-selection a.actif { background: var(--ax-brand-50); border-left-color: var(--ax-brand-600); }
+.filtres-onglets { display: flex; flex-wrap: wrap; gap: .5rem; }
+.panneau .table thead th { background: var(--ax-bg); font-weight: 700; color: var(--ax-ink-2); font-size: var(--ax-text-sm); border-bottom: 1px solid var(--ax-line); white-space: nowrap; }
+.panneau .table > :not(caption) > * > * { border-color: var(--ax-line); }
+.table-responsive { position: relative; }
+
+/* Tableau des preuves : la colonne de contenu garde une largeur lisible */
+.table-preuves { min-width: 640px; }
+.table-preuves td:first-child { min-width: 240px; max-width: 360px; overflow-wrap: anywhere; }
+.table-preuves th, .table-preuves td { padding: .75rem .85rem; }
+
+/* CRUD : barres d'outils, recherche, pagination, formulaires sur page dédiée */
+.barre-outils { flex-wrap: wrap; gap: .75rem; }
+.recherche { display: flex; gap: .5rem; flex: 1 1 260px; max-width: 360px; margin-left: auto; }
+.panneau-pied { padding: 1rem 1.25rem; border-top: 1px solid var(--ax-line); }
+.panneau-pied:empty { display: none; }
+.panneau-pied nav { margin-top: 0 !important; }
+.table-aere > :not(caption) > * > * { padding: 1rem 1.1rem; }
+.actions-ligne { display: flex; gap: .4rem; justify-content: flex-end; align-items: center; }
+.actions-ligne form { margin: 0; }
+.lien-retour { display: inline-flex; gap: .4rem; align-items: center; font-weight: 600; margin-bottom: 1rem; text-decoration: none; }
+.champs-2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+@media (min-width: 768px) { .champs-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .champs-2 .pleine { grid-column: 1 / -1; } }
+
+/* Barre latérale : compte toujours visible en bas, menu qui défile si l'écran est bas */
+.barre-bas { position: sticky; bottom: -1.25rem; background: var(--ax-brand-950); padding-bottom: 1.25rem; margin-bottom: -1.25rem; }
+@media (max-height: 760px) { .barre-liens { display: none; } .barre-bas { margin-top: .5rem; padding-top: .6rem; } .barre-nav .lien-nav { padding-block: .5rem; } .barre-titre { margin-top: .6rem; } }
+/* Actions de ligne : restent dans la cellule du tableau */
+.actions-ligne { display: table-cell; text-align: right; white-space: nowrap; }
+.actions-ligne > * { display: inline-block; vertical-align: middle; margin-left: .4rem; }

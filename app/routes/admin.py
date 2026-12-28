@@ -15,6 +15,7 @@ from ..models import (
     STATUTS,
     TYPES_STRUCTURE,
     URGENCES,
+    ActionSensibilisation,
     Etablissement,
     JournalAudit,
     Ressource,
@@ -75,11 +76,42 @@ def tableau():
 
 
 # --------------------------------------------------------------------------
-# Utilisateurs
+# Utilisateurs : liste paginée, création et modification sur des pages dédiées
 # --------------------------------------------------------------------------
-@bp.route("/utilisateurs", methods=["GET", "POST"])
+PAR_PAGE = 12
+
+
+def _page():
+    return max(request.args.get("page", 1, type=int) or 1, 1)
+
+
+@bp.route("/utilisateurs")
 @role_required("admin")
 def utilisateurs():
+    role = request.args.get("role")
+    q = User.query
+    if role in ROLES:
+        q = q.filter_by(role=role)
+    if request.args.get("attente") == "1":
+        q = q.filter_by(actif=False)
+    recherche = (request.args.get("q") or "").strip()
+    if recherche:
+        q = q.filter(User.pseudonyme.ilike(f"%{recherche}%"))
+    page = q.order_by(User.actif.asc(), User.cree_le.desc()).paginate(page=_page(), per_page=PAR_PAGE, error_out=False)
+    args = {k: v for k, v in (("role", role), ("attente", request.args.get("attente")), ("q", recherche)) if v}
+    return render_template("admin/utilisateurs.html", page=page, args=args, role=role, recherche=recherche)
+
+
+def _liste_choix():
+    return dict(
+        etablissements=Etablissement.query.order_by(Etablissement.nom).all(),
+        structures=Structure.query.order_by(Structure.nom).all(),
+    )
+
+
+@bp.route("/utilisateurs/nouveau", methods=["GET", "POST"])
+@role_required("admin")
+def utilisateur_nouveau():
     if request.method == "POST":
         f = request.form
         role = f.get("role")
@@ -97,35 +129,51 @@ def utilisateurs():
         if erreurs:
             for e in erreurs:
                 flash(e, "danger")
-        else:
-            u = User(
-                pseudonyme=pseudo,
-                role=role,
-                email=email,
-                nom_affiche=safe_text(f.get("nom_affiche"), 120) or None,
-                etablissement_id=f.get("etablissement_id", type=int) if role == "ecole" else None,
-                structure_id=f.get("structure_id", type=int) if role == "acteur" else None,
-            )
-            u.set_password(f["mot_de_passe"])
-            db.session.add(u)
-            db.session.commit()
-            log_action("compte_cree_admin", "utilisateur", u.id, role)
-            flash(f"Compte {pseudo} créé.", "success")
+            return render_template("admin/utilisateur_form.html", u=None, saisie=f, **_liste_choix())
+        u = User(
+            pseudonyme=pseudo,
+            role=role,
+            email=email,
+            nom_affiche=safe_text(f.get("nom_affiche"), 120) or None,
+            etablissement_id=f.get("etablissement_id", type=int) if role == "ecole" else None,
+            structure_id=f.get("structure_id", type=int) if role == "acteur" else None,
+        )
+        u.set_password(f["mot_de_passe"])
+        db.session.add(u)
+        db.session.commit()
+        log_action("compte_cree_admin", "utilisateur", u.id, role)
+        flash(f"Compte {pseudo} créé.", "success")
         return redirect(url_for("admin.utilisateurs"))
+    return render_template("admin/utilisateur_form.html", u=None, saisie={}, **_liste_choix())
 
-    role = request.args.get("role")
-    q = User.query
-    if role in ROLES:
-        q = q.filter_by(role=role)
-    if request.args.get("attente") == "1":
-        q = q.filter_by(actif=False)
-    return render_template(
-        "admin/utilisateurs.html",
-        utilisateurs=q.order_by(User.actif.asc(), User.cree_le.desc()).all(),
-        etablissements=Etablissement.query.order_by(Etablissement.nom).all(),
-        structures=Structure.query.order_by(Structure.nom).all(),
-        role=role,
-    )
+
+@bp.route("/utilisateurs/<int:uid>/modifier", methods=["GET", "POST"])
+@role_required("admin")
+def utilisateur_modifier(uid):
+    u = db.session.get(User, uid) or abort(404)
+    if request.method == "POST":
+        f = request.form
+        email = (f.get("email") or "").strip().lower() or None
+        autre = User.query.filter(User.email == email, User.id != u.id).first() if email else None
+        nouveau_mdp = f.get("mot_de_passe") or ""
+        if autre:
+            flash("E-mail déjà utilisé.", "danger")
+        elif nouveau_mdp and not strong_enough(nouveau_mdp):
+            flash("Mot de passe trop faible.", "danger")
+        else:
+            u.email = email
+            u.nom_affiche = safe_text(f.get("nom_affiche"), 120) or None
+            if u.role == "ecole":
+                u.etablissement_id = f.get("etablissement_id", type=int)
+            if u.role == "acteur":
+                u.structure_id = f.get("structure_id", type=int)
+            if nouveau_mdp:
+                u.set_password(nouveau_mdp)
+            db.session.commit()
+            log_action("compte_modifie_admin", "utilisateur", u.id, u.role)
+            flash(f"Compte {u.pseudonyme} mis à jour.", "success")
+            return redirect(url_for("admin.utilisateurs"))
+    return render_template("admin/utilisateur_form.html", u=u, saisie={}, **_liste_choix())
 
 
 @bp.route("/utilisateurs/<int:uid>/basculer", methods=["POST"])
@@ -144,92 +192,177 @@ def basculer_utilisateur(uid):
 
 
 # --------------------------------------------------------------------------
-# Référentiels : établissements et structures
+# Établissements : CRUD
 # --------------------------------------------------------------------------
-@bp.route("/etablissements", methods=["GET", "POST"])
+@bp.route("/etablissements")
 @role_required("admin")
 def etablissements():
+    recherche = (request.args.get("q") or "").strip()
+    q = Etablissement.query
+    if recherche:
+        q = q.filter(Etablissement.nom.ilike(f"%{recherche}%"))
+    page = q.order_by(Etablissement.region, Etablissement.nom).paginate(page=_page(), per_page=PAR_PAGE, error_out=False)
+    return render_template("admin/etablissements.html", page=page, args={"q": recherche} if recherche else {}, recherche=recherche)
+
+
+@bp.route("/etablissements/nouveau", methods=["GET", "POST"])
+@bp.route("/etablissements/<int:eid>/modifier", methods=["GET", "POST"])
+@role_required("admin")
+def etablissement_form(eid=None):
+    e = (db.session.get(Etablissement, eid) or abort(404)) if eid else None
     if request.method == "POST":
         nom = safe_text(request.form.get("nom"), 150)
-        if nom:
-            e = Etablissement(nom=nom, type=safe_text(request.form.get("type"), 40), commune=safe_text(request.form.get("commune"), 80),
-                              region=safe_text(request.form.get("region"), 60))
-            db.session.add(e)
-            db.session.commit()
-            log_action("etablissement_cree", "etablissement", e.id, nom)
-            flash("Établissement ajouté.", "success")
-        return redirect(url_for("admin.etablissements"))
-    return render_template("admin/etablissements.html", etablissements=Etablissement.query.order_by(Etablissement.region, Etablissement.nom).all())
-
-
-@bp.route("/structures", methods=["GET", "POST"])
-@role_required("admin")
-def structures():
-    if request.method == "POST":
-        sid = request.form.get("id", type=int)
-        st = db.session.get(Structure, sid) if sid else Structure()
-        if st is None:
-            abort(404)
-        st.nom = safe_text(request.form.get("nom"), 150)
-        st.type = request.form.get("type") if request.form.get("type") in TYPES_STRUCTURE else "ong"
-        st.telephone = safe_text(request.form.get("telephone"), 40)
-        st.adresse = safe_text(request.form.get("adresse"), 200)
-        st.region = safe_text(request.form.get("region"), 60)
-        st.description = safe_text(request.form.get("description"), 1000)
-        st.urgence = request.form.get("urgence") == "1"
-        st.actif = request.form.get("actif") == "1"
-        if not st.nom:
+        if not nom:
             flash("Le nom est obligatoire.", "danger")
-            return redirect(url_for("admin.structures"))
-        if not sid:
-            db.session.add(st)
+        else:
+            nouveau = e is None
+            e = e or Etablissement()
+            e.nom = nom
+            e.type = safe_text(request.form.get("type"), 40)
+            e.commune = safe_text(request.form.get("commune"), 80)
+            e.region = safe_text(request.form.get("region"), 60)
+            if nouveau:
+                db.session.add(e)
+            db.session.commit()
+            log_action("etablissement_cree" if nouveau else "etablissement_modifie", "etablissement", e.id, nom)
+            flash("Établissement ajouté." if nouveau else "Établissement mis à jour.", "success")
+            return redirect(url_for("admin.etablissements"))
+    return render_template("admin/etablissement_form.html", e=e)
+
+
+@bp.route("/etablissements/<int:eid>/supprimer", methods=["POST"])
+@role_required("admin")
+def etablissement_supprimer(eid):
+    e = db.session.get(Etablissement, eid) or abort(404)
+    if User.query.filter_by(etablissement_id=e.id).first() or Signalement.query.filter_by(etablissement_id=e.id).first():
+        flash("Suppression impossible : des comptes ou des signalements sont rattachés à cet établissement.", "warning")
+    else:
+        ActionSensibilisation.query.filter_by(etablissement_id=e.id).delete()
+        db.session.delete(e)
         db.session.commit()
-        log_action("structure_enregistree", "structure", st.id, st.nom)
-        flash("Structure enregistrée.", "success")
-        return redirect(url_for("admin.structures"))
-    edition = db.session.get(Structure, request.args.get("edit", type=int) or 0)
-    return render_template("admin/structures.html", structures=Structure.query.order_by(Structure.type, Structure.nom).all(), edition=edition)
+        log_action("etablissement_supprime", "etablissement", eid, e.nom)
+        flash("Établissement supprimé.", "success")
+    return redirect(url_for("admin.etablissements"))
 
 
 # --------------------------------------------------------------------------
-# Ressources de prévention
+# Structures d'orientation : CRUD
+# --------------------------------------------------------------------------
+@bp.route("/structures")
+@role_required("admin")
+def structures():
+    recherche = (request.args.get("q") or "").strip()
+    q = Structure.query
+    if recherche:
+        q = q.filter(Structure.nom.ilike(f"%{recherche}%"))
+    page = q.order_by(Structure.type, Structure.nom).paginate(page=_page(), per_page=PAR_PAGE, error_out=False)
+    return render_template("admin/structures.html", page=page, args={"q": recherche} if recherche else {}, recherche=recherche)
+
+
+@bp.route("/structures/nouveau", methods=["GET", "POST"])
+@bp.route("/structures/<int:sid>/modifier", methods=["GET", "POST"])
+@role_required("admin")
+def structure_form(sid=None):
+    st = (db.session.get(Structure, sid) or abort(404)) if sid else None
+    if request.method == "POST":
+        nouveau = st is None
+        cible = st or Structure()
+        cible.nom = safe_text(request.form.get("nom"), 150)
+        cible.type = request.form.get("type") if request.form.get("type") in TYPES_STRUCTURE else "ong"
+        cible.telephone = safe_text(request.form.get("telephone"), 40)
+        cible.adresse = safe_text(request.form.get("adresse"), 200)
+        cible.region = safe_text(request.form.get("region"), 60)
+        cible.description = safe_text(request.form.get("description"), 1000)
+        cible.urgence = request.form.get("urgence") == "1"
+        cible.actif = request.form.get("actif") == "1"
+        if not cible.nom:
+            db.session.rollback()
+            flash("Le nom est obligatoire.", "danger")
+            return render_template("admin/structure_form.html", e=cible if not nouveau else None, saisie=cible)
+        if nouveau:
+            db.session.add(cible)
+        db.session.commit()
+        log_action("structure_enregistree", "structure", cible.id, cible.nom)
+        flash("Structure enregistrée.", "success")
+        return redirect(url_for("admin.structures"))
+    return render_template("admin/structure_form.html", e=st, saisie=st)
+
+
+@bp.route("/structures/<int:sid>/supprimer", methods=["POST"])
+@role_required("admin")
+def structure_supprimer(sid):
+    st = db.session.get(Structure, sid) or abort(404)
+    if User.query.filter_by(structure_id=st.id).first() or Signalement.query.filter_by(structure_id=st.id).first():
+        flash("Suppression impossible : des comptes ou des dossiers sont liés à cette structure. Désactive-la plutôt.", "warning")
+    else:
+        db.session.delete(st)
+        db.session.commit()
+        log_action("structure_supprimee", "structure", sid, st.nom)
+        flash("Structure supprimée.", "success")
+    return redirect(url_for("admin.structures"))
+
+
+# --------------------------------------------------------------------------
+# Ressources de prévention : CRUD
 # --------------------------------------------------------------------------
 def _slugify(texte):
     t = unicodedata.normalize("NFKD", texte).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "-", t).strip("-")[:150] or "ressource"
 
 
-@bp.route("/ressources", methods=["GET", "POST"])
+@bp.route("/ressources")
 @role_required("admin")
 def ressources():
+    recherche = (request.args.get("q") or "").strip()
+    q = Ressource.query
+    if recherche:
+        q = q.filter(Ressource.titre.ilike(f"%{recherche}%"))
+    page = q.order_by(Ressource.ordre).paginate(page=_page(), per_page=PAR_PAGE, error_out=False)
+    return render_template("admin/ressources.html", page=page, args={"q": recherche} if recherche else {}, recherche=recherche)
+
+
+@bp.route("/ressources/nouveau", methods=["GET", "POST"])
+@bp.route("/ressources/<int:rid>/modifier", methods=["GET", "POST"])
+@role_required("admin")
+def ressource_form(rid=None):
+    r = (db.session.get(Ressource, rid) or abort(404)) if rid else None
     if request.method == "POST":
-        rid = request.form.get("id", type=int)
-        r = db.session.get(Ressource, rid) if rid else Ressource()
-        if r is None:
-            abort(404)
-        r.titre = safe_text(request.form.get("titre"), 160)
-        r.resume = safe_text(request.form.get("resume"), 300)
-        r.contenu = safe_text(request.form.get("contenu"), 20000)
-        r.public = request.form.get("public") if request.form.get("public") in ("mineur", "parent", "ecole", "tous") else "tous"
-        r.langue = request.form.get("langue") if request.form.get("langue") in ("fr", "wo") else "fr"
-        r.ordre = request.form.get("ordre", type=int) or 0
-        r.publie = request.form.get("publie") == "1"
-        if not r.titre or not r.contenu:
+        nouveau = r is None
+        cible = r or Ressource()
+        cible.titre = safe_text(request.form.get("titre"), 160)
+        cible.resume = safe_text(request.form.get("resume"), 300)
+        cible.contenu = safe_text(request.form.get("contenu"), 20000)
+        cible.public = request.form.get("public") if request.form.get("public") in ("mineur", "parent", "ecole", "tous") else "tous"
+        cible.langue = request.form.get("langue") if request.form.get("langue") in ("fr", "wo") else "fr"
+        cible.ordre = request.form.get("ordre", type=int) or 0
+        cible.publie = request.form.get("publie") == "1"
+        if not cible.titre or not cible.contenu:
+            db.session.rollback()
             flash("Titre et contenu obligatoires.", "danger")
-            return redirect(url_for("admin.ressources"))
-        if not rid:
-            base = _slugify(r.titre)
+            return render_template("admin/ressource_form.html", e=r, saisie=cible)
+        if nouveau:
+            base = _slugify(cible.titre)
             slug, i = base, 2
             while Ressource.query.filter_by(slug=slug).first():
                 slug, i = f"{base}-{i}", i + 1
-            r.slug = slug
-            db.session.add(r)
+            cible.slug = slug
+            db.session.add(cible)
         db.session.commit()
-        log_action("ressource_enregistree", "ressource", r.id, r.titre)
+        log_action("ressource_enregistree", "ressource", cible.id, cible.titre)
         flash("Ressource enregistrée.", "success")
         return redirect(url_for("admin.ressources"))
-    edition = db.session.get(Ressource, request.args.get("edit", type=int) or 0)
-    return render_template("admin/ressources.html", ressources=Ressource.query.order_by(Ressource.ordre).all(), edition=edition)
+    return render_template("admin/ressource_form.html", e=r, saisie=r)
+
+
+@bp.route("/ressources/<int:rid>/supprimer", methods=["POST"])
+@role_required("admin")
+def ressource_supprimer(rid):
+    r = db.session.get(Ressource, rid) or abort(404)
+    db.session.delete(r)
+    db.session.commit()
+    log_action("ressource_supprimee", "ressource", rid, r.titre)
+    flash("Ressource supprimée.", "success")
+    return redirect(url_for("admin.ressources"))
 
 
 # --------------------------------------------------------------------------

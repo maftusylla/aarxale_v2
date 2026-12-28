@@ -40,18 +40,18 @@
 
     var valeurRadio = function (nom) {
       var r = formulaire.querySelector("input[name='" + nom + "']:checked");
-      if (!r) return "—";
+      if (!r) return "À compléter";
       var lab = formulaire.querySelector("label[for='" + r.id + "']");
       return r.dataset.libelle || (lab ? lab.textContent.trim() : r.value);
     };
 
     var majRecap = function () {
-      var set = function (cle, val) { var el = formulaire.querySelector("[data-recap=" + cle + "]"); if (el) el.textContent = val || "—"; };
+      var set = function (cle, val) { var el = formulaire.querySelector("[data-recap=" + cle + "]"); if (el) el.textContent = val || "À compléter"; };
       set("categorie", valeurRadio("categorie"));
       set("plateforme", valeurRadio("plateforme"));
       set("frequence", valeurRadio("frequence"));
       var d = formulaire.querySelector("#description");
-      set("description", d && d.value.trim() ? (d.value.trim().length > 220 ? d.value.trim().slice(0, 220) + "…" : d.value.trim()) : "—");
+      set("description", d && d.value.trim() ? (d.value.trim().length > 220 ? d.value.trim().slice(0, 220) + "…" : d.value.trim()) : "À compléter");
     };
 
     var afficher = function (n, focus) {

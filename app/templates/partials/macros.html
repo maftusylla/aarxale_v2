@@ -12,7 +12,7 @@
 {% macro badge_detection(niveau, score) -%}
   {% set c = {'abusif': 'danger', 'a_verifier': 'warning', 'aucun': 'success'} %}
   {% set l = {'abusif': 'Probablement abusif', 'a_verifier': 'À vérifier', 'aucun': 'Pas d\'indice'} %}
-  <span class="badge text-bg-{{ c.get(niveau, 'secondary') }}">{{ l.get(niveau, '—') }}{% if score is not none %} · {{ '%.2f'|format(score) }}{% endif %}</span>
+  <span class="badge text-bg-{{ c.get(niveau, 'secondary') }}">{{ l.get(niveau, 'Non précisé') }}{% if score is not none %} · {{ '%.2f'|format(score) }}{% endif %}</span>
 {%- endmacro %}
 
 {% macro etapes_statut(statut) -%}

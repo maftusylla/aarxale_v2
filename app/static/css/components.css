@@ -28,7 +28,7 @@
 /* Sur téléphone, « Quitter vite » flotte en bas de l'écran : toujours à portée de pouce. */
 @media (max-width: 575.98px) {
   .btn-quitter { position: fixed; right: 16px; bottom: 16px; z-index: 1045; padding: .8rem 1.15rem; border-radius: 999px; box-shadow: var(--ax-shadow-float); }
-  .avec-quitter main { padding-bottom: 5rem !important; }
+  .avec-quitter .page-publique { padding-bottom: 5.5rem; }
 }
 .btn-close:focus { box-shadow: var(--ax-ring); }
 

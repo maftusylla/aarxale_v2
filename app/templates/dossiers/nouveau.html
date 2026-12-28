@@ -1,20 +1,22 @@
 {% extends "base.html" %}
 {% block title %}{{ t('signaler_long') }}{% endblock %}
 {% block content %}
-<div class="row g-4 g-xl-5 justify-content-center">
-  <div class="col-lg-8 col-xl-7">
-    <h1 class="fw-bold mb-2">{{ t('signaler_long') }}</h1>
+<div class="page-entete">
+  <div>
+    <h1>{{ t('signaler_long') }}</h1>
     {% if current_user.role == 'ecole' %}
-    <p class="texte-doux mb-4">Signalement au nom de <strong>{{ current_user.etablissement.nom if current_user.etablissement else "l'établissement" }}</strong>. N'indiquez pas le nom complet des élèves : utilisez des initiales.</p>
+    <p>Signalement au nom de <strong>{{ current_user.etablissement.nom if current_user.etablissement else "l'établissement" }}</strong>. N'indiquez pas le nom complet des élèves : utilisez des initiales.</p>
     {% elif current_user.role == 'parent' %}
-    <p class="texte-doux mb-4">Vous signalez une situation vécue par votre enfant. Si son compte est lié au vôtre, le dossier lui sera aussi visible.</p>
+    <p>Vous signalez une situation vécue par votre enfant. Si son compte est lié au vôtre, le dossier lui sera aussi visible.</p>
     {% else %}
-    <p class="texte-doux mb-4">{{ t('prends_temps') }}</p>
+    <p>{{ t('prends_temps') }}</p>
     {% endif %}
-    <form method="post" enctype="multipart/form-data" class="surface p-3 p-md-4 p-lg-5" novalidate {% if form %}data-erreur="1"{% endif %}>
-      {% with mode=current_user.role %}{% include "partials/form_signalement.html" %}{% endwith %}
-    </form>
   </div>
-  <div class="col-lg-4 col-xl-3 d-none d-lg-block">{% include "partials/aside_signalement.html" %}</div>
+</div>
+<div class="deux-colonnes">
+  <form method="post" enctype="multipart/form-data" class="surface p-3 p-md-4 p-lg-5" novalidate {% if form %}data-erreur="1"{% endif %}>
+    {% with mode=current_user.role %}{% include "partials/form_signalement.html" %}{% endwith %}
+  </form>
+  <div class="d-none d-lg-block collant">{% include "partials/aside_signalement.html" %}</div>
 </div>
 {% endblock %}

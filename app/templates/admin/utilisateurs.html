@@ -1,56 +1,57 @@
 {% extends "base.html" %}
+{% import "partials/macros.html" as m %}
 {% block title %}Utilisateurs{% endblock %}
-{% block body_class %}espace-pro{% endblock %}
 {% block content %}
-<h1 class="h4 fw-bold mb-3">Utilisateurs</h1>
-<ul class="nav nav-pills mb-3 small">
-  <li class="nav-item"><a class="nav-link {{ 'active' if not role and not request.args.get('attente') }}" href="{{ url_for('admin.utilisateurs') }}">Tous</a></li>
-  {% for k, v in ROLES.items() %}<li class="nav-item"><a class="nav-link {{ 'active' if role == k }}" href="{{ url_for('admin.utilisateurs', role=k) }}">{{ v }}</a></li>{% endfor %}
-  <li class="nav-item"><a class="nav-link {{ 'active' if request.args.get('attente') }}" href="{{ url_for('admin.utilisateurs', attente=1) }}">À valider</a></li>
-</ul>
-<div class="row g-4">
-  <div class="col-xl-8">
-    <div class="table-responsive card shadow-sm">
-      <table class="table table-sm align-middle mb-0">
-        <thead class="table-light"><tr><th>Pseudonyme</th><th>Rôle</th><th>Rattachement</th><th>Créé</th><th>Dernière connexion</th><th>État</th><th></th></tr></thead>
-        <tbody>
-        {% for u in utilisateurs %}
-        <tr>
-          <td><strong>{{ u.pseudonyme }}</strong>{% if u.nom_affiche %}<div class="small text-muted">{{ u.nom_affiche }}</div>{% endif %}{% if u.email %}<div class="small text-muted">{{ u.email }}</div>{% endif %}</td>
-          <td class="small">{{ u.role_libelle }}{% if u.tranche_age %}<div class="text-muted">{{ u.tranche_age }}</div>{% endif %}</td>
-          <td class="small">{{ u.etablissement.nom if u.etablissement else (u.structure.nom if u.structure else '—') }}</td>
-          <td class="small text-nowrap">{{ u.cree_le|dt(false) }}</td>
-          <td class="small text-nowrap">{{ u.derniere_connexion|dt }}</td>
-          <td>{% if not u.actif %}<span class="badge text-bg-warning">Inactif</span>{% elif u.est_verrouille %}<span class="badge text-bg-danger">Verrouillé</span>{% else %}<span class="badge text-bg-success">Actif</span>{% endif %}</td>
-          <td>
-            {% if u.id != current_user.id %}
-            <form method="post" action="{{ url_for('admin.basculer_utilisateur', uid=u.id) }}" {% if u.actif %}data-confirmer="Désactiver le compte « {{ u.libelle }} » ? La personne ne pourra plus se connecter."{% endif %}>
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button class="btn btn-sm {{ 'btn-outline-danger' if u.actif else 'btn-success' }}">{{ 'Désactiver' if u.actif else 'Activer' }}</button>
-            </form>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </div>
+<div class="page-entete">
+  <div>
+    <div class="eyebrow">Gestion</div>
+    <h1>Utilisateurs</h1>
+    <p>Comptes des jeunes, parents, établissements et acteurs habilités. Les comptes professionnels sont validés ici.</p>
   </div>
-  <div class="col-xl-4">
-    <form method="post" class="card card-body shadow-sm">
-      <h2 class="h6 fw-bold">Créer un compte professionnel</h2>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <select name="role" class="form-select form-select-sm mb-2">
-        <option value="acteur">Acteur habilité</option><option value="ecole">Référent d'établissement</option><option value="admin">Administrateur</option>
-      </select>
-      <input name="pseudonyme" class="form-control form-control-sm mb-2" placeholder="Pseudonyme" required>
-      <input name="nom_affiche" class="form-control form-control-sm mb-2" placeholder="Nom affiché">
-      <input name="email" type="email" class="form-control form-control-sm mb-2" placeholder="E-mail">
-      <select name="structure_id" class="form-select form-select-sm mb-2"><option value="">Structure (acteur)…</option>{% for s in structures %}<option value="{{ s.id }}">{{ s.nom }}</option>{% endfor %}</select>
-      <select name="etablissement_id" class="form-select form-select-sm mb-2"><option value="">Établissement (référent)…</option>{% for e in etablissements %}<option value="{{ e.id }}">{{ e.nom }}</option>{% endfor %}</select>
-      <input name="mot_de_passe" type="password" class="form-control form-control-sm mb-2" placeholder="Mot de passe provisoire" required autocomplete="new-password">
-      <button class="btn btn-sm btn-primary">Créer</button>
+  <a class="btn btn-primary" href="{{ url_for('admin.utilisateur_nouveau') }}"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Créer un compte</a>
+</div>
+<div class="filtres-onglets mb-4" role="navigation" aria-label="Filtrer par rôle">
+  <a class="filtre-puce {{ 'actif' if not role and not request.args.get('attente') }}" href="{{ url_for('admin.utilisateurs') }}">Tous</a>
+  {% for k, v in ROLES.items() %}<a class="filtre-puce {{ 'actif' if role == k }}" href="{{ url_for('admin.utilisateurs', role=k) }}">{{ v }}</a>{% endfor %}
+  <a class="filtre-puce {{ 'actif' if request.args.get('attente') }}" href="{{ url_for('admin.utilisateurs', attente=1) }}">À valider</a>
+</div>
+<section class="panneau">
+  <div class="panneau-tete barre-outils">
+    <h2>Liste <span class="small texte-doux fw-normal">({{ page.total }})</span></h2>
+    <form method="get" class="recherche" role="search">
+      {% for k, v in args.items() if k != 'q' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+      <label class="visually-hidden" for="recherche">Rechercher</label>
+      <input type="search" id="recherche" name="q" value="{{ recherche }}" class="form-control" placeholder="Rechercher un pseudonyme">
+      <button class="btn btn-soft" aria-label="Rechercher"><i class="bi bi-search" aria-hidden="true"></i></button>
     </form>
   </div>
-</div>
+  <div class="table-responsive">
+    <table class="table table-aere align-middle">
+      <thead><tr><th scope="col">Compte</th><th scope="col">Rôle</th><th scope="col">Rattachement</th><th scope="col">Dernière connexion</th><th scope="col">État</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+      {% for x in page.items %}
+      <tr>
+        <td><strong>{{ x.pseudonyme }}</strong>{% if x.nom_affiche %}<div class="small texte-doux">{{ x.nom_affiche }}</div>{% endif %}{% if x.email %}<div class="small texte-doux">{{ x.email }}</div>{% endif %}</td>
+        <td>{{ x.role_libelle }}{% if x.tranche_age %}<div class="small texte-doux">{{ x.tranche_age }}</div>{% endif %}</td>
+        <td class="small">{% if x.etablissement or x.structure %}{{ x.etablissement.nom if x.etablissement else x.structure.nom }}{% else %}<span class="texte-doux">Aucun</span>{% endif %}</td>
+        <td class="small text-nowrap">{{ x.derniere_connexion|dt }}<div class="texte-doux">Créé le {{ x.cree_le|dt(false) }}</div></td>
+        <td>{% if not x.actif %}<span class="badge text-bg-warning">Inactif</span>{% elif x.est_verrouille %}<span class="badge text-bg-danger">Verrouillé</span>{% else %}<span class="badge text-bg-success">Actif</span>{% endif %}</td>
+        <td class="text-end text-nowrap actions-ligne">
+          {% if x.role in ('acteur', 'ecole', 'admin') %}<a href="{{ url_for('admin.utilisateur_modifier', uid=x.id) }}" class="btn btn-sm btn-soft" aria-label="Modifier {{ x.pseudonyme }}"><i class="bi bi-pencil" aria-hidden="true"></i><span class="d-none d-xl-inline ms-1">Modifier</span></a>{% endif %}
+          {% if x.id != current_user.id %}
+          <form method="post" action="{{ url_for('admin.basculer_utilisateur', uid=x.id) }}" class="d-inline" {% if x.actif %}data-confirmer="Désactiver le compte « {{ x.libelle }} » ? La personne ne pourra plus se connecter."{% endif %}>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-sm {{ 'btn-outline-danger' if x.actif else 'btn-primary' }}">{{ 'Désactiver' if x.actif else 'Activer' }}</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="text-center texte-doux py-5">Aucun compte dans cette vue.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="panneau-pied">{{ m.pagination(page, 'admin.utilisateurs', args) }}</div>
+</section>
 {% endblock %}
