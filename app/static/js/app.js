@@ -247,6 +247,22 @@
     });
   });
 
+  // Petits écrans : chaque ligne de tableau devient une fiche (libellés repris de l'en-tête)
+  document.querySelectorAll(".table-responsive > table").forEach(function (t) {
+    var tetes = t.tHead ? t.tHead.rows[0].cells : t.rows[0] && t.rows[0].cells;
+    if (!tetes || t.classList.contains("table-cartes")) return;
+    var libelles = Array.prototype.map.call(tetes, function (c) { return c.textContent.trim(); });
+    Array.prototype.forEach.call(t.tBodies, function (corps) {
+      Array.prototype.forEach.call(corps.rows, function (ligne) {
+        if (ligne.querySelector("th")) return;
+        Array.prototype.forEach.call(ligne.cells, function (c, i) {
+          if (libelles[i] && !c.dataset.libelle && c.colSpan === 1) c.dataset.libelle = libelles[i];
+        });
+      });
+    });
+    t.classList.add("table-cartes");
+  });
+
   // Lignes de tableau cliquables
   document.querySelectorAll(".ligne-cliquable").forEach(function (tr) {
     tr.addEventListener("click", function (e) {
@@ -255,58 +271,84 @@
     });
   });
 
-  // Fil de discussion : défiler en bas
-  document.querySelectorAll(".fil").forEach(function (f) { f.scrollTop = f.scrollHeight; });
-
   // Rapport imprimable
   var imprimer = document.getElementById("imprimer");
   if (imprimer) imprimer.addEventListener("click", function () { window.print(); });
 
-  // Graphiques du tableau de bord
+  // Graphiques du tableau de bord : une couleur par catégorie, valeurs toujours écrites
   if (window.Chart) {
     Chart.defaults.font.family = '"Figtree", system-ui, sans-serif';
+    Chart.defaults.font.size = 13;
     Chart.defaults.color = "#4f6567";
-    var palette = ["#066b6b", "#f9a406", "#17794e", "#7cc4c3", "#c72f44", "#022a2e"];
-    var indigo = "#066b6b";
+    var trait = "#066b6b";
+    // Écrit la valeur au bout de chaque barre : la lecture ne dépend pas de la couleur
+    var valeurs = {
+      id: "valeurs",
+      afterDatasetsDraw: function (g) {
+        if (g.config.type !== "bar") return;
+        var x = g.ctx, couche = g.options.indexAxis === "y";
+        x.save();
+        x.fillStyle = "#10282b";
+        x.font = '600 13px "Figtree", system-ui, sans-serif';
+        x.textAlign = couche ? "left" : "center";
+        x.textBaseline = couche ? "middle" : "bottom";
+        g.getDatasetMeta(0).data.forEach(function (barre, i) {
+          x.fillText(g.data.datasets[0].data[i], barre.x + (couche ? 6 : 0), barre.y - (couche ? 0 : 4));
+        });
+        x.restore();
+      },
+    };
     document.querySelectorAll("canvas.graphique").forEach(function (c) {
       var type = c.dataset.type;
+      var rond = type === "doughnut";
       var horizontal = c.dataset.horizontal === "1";
       var labels = JSON.parse(c.dataset.labels || "[]");
       var values = JSON.parse(c.dataset.values || "[]");
-      var couleurs = c.dataset.couleurs ? JSON.parse(c.dataset.couleurs) : (type === "doughnut" ? palette : indigo);
-      var ctx = c.getContext("2d");
-      var degrade = ctx.createLinearGradient(0, 0, 0, 260);
-      degrade.addColorStop(0, "rgba(6,107,107,.22)");
-      degrade.addColorStop(1, "rgba(6,107,107,0)");
+      var couleurs = c.dataset.couleurs ? JSON.parse(c.dataset.couleurs) : trait;
       var grille = { color: "#e3eded", drawBorder: false };
+      var valeur = { beginAtZero: true, grace: "8%", ticks: { precision: 0 } };
       new Chart(c, {
         type: type,
+        plugins: [valeurs],
         data: {
           labels: labels,
           datasets: [{
             data: values,
-            backgroundColor: type === "line" ? degrade : couleurs,
-            borderColor: type === "line" ? indigo : (type === "doughnut" ? "#fff" : couleurs),
-            borderWidth: type === "line" ? 3 : (type === "doughnut" ? 3 : 0),
-            borderRadius: type === "bar" ? 6 : 0,
-            maxBarThickness: 38,
-            pointBackgroundColor: "#fff", pointBorderColor: indigo, pointBorderWidth: 2, pointRadius: 4,
+            backgroundColor: type === "line" ? "rgba(6,107,107,.12)" : couleurs,
+            borderColor: type === "line" ? trait : (rond ? "#fff" : couleurs),
+            borderWidth: type === "bar" ? 0 : 2,
+            borderRadius: type === "bar" ? 4 : 0,
+            maxBarThickness: 28,
+            pointBackgroundColor: "#fff", pointBorderColor: trait, pointBorderWidth: 2, pointRadius: 4,
             fill: type === "line",
-            tension: .35,
+            tension: 0,
           }],
         },
         options: {
           indexAxis: horizontal ? "y" : "x",
-          cutout: type === "doughnut" ? "68%" : undefined,
-          plugins: {
-            legend: { display: type === "doughnut", position: "bottom", labels: { usePointStyle: true, boxWidth: 8, padding: 14 } },
-            tooltip: { backgroundColor: "#022a2e", padding: 10, cornerRadius: 10, displayColors: false },
-          },
-          scales: type === "doughnut" ? {} : {
-            x: { grid: horizontal ? grille : { display: false }, beginAtZero: true, ticks: { precision: 0 } },
-            y: { grid: horizontal ? { display: false } : grille, beginAtZero: true, ticks: { precision: 0 } },
-          },
+          cutout: rond ? "64%" : undefined,
           maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: rond,
+              position: "bottom",
+              labels: {
+                usePointStyle: true, boxWidth: 9, padding: 14, color: "#10282b",
+                // La légende donne aussi le nombre de chaque part
+                generateLabels: function (g) {
+                  return g.data.labels.map(function (nom, i) {
+                    var coul = g.data.datasets[0].backgroundColor[i];
+                    return { text: nom + " : " + g.data.datasets[0].data[i], fillStyle: coul, strokeStyle: coul, pointStyle: "circle", index: i, hidden: !g.getDataVisibility(i) };
+                  });
+                },
+              },
+            },
+            tooltip: { backgroundColor: "#022a2e", padding: 10, cornerRadius: 10 },
+          },
+          scales: rond ? {} : {
+            x: horizontal ? Object.assign({ grid: grille }, valeur) : { grid: { display: false } },
+            y: horizontal ? { grid: { display: false } } : Object.assign({ grid: grille }, valeur),
+          },
         },
       });
     });

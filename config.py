@@ -60,6 +60,7 @@ class Config:
 
     # Accès au suivi anonyme : échecs tolérés par référence avant blocage
     TRUST_PROXY = os.environ.get("TRUST_PROXY", "0") == "1"
+    PROXY_HOPS = int(os.environ.get("PROXY_HOPS", "1"))  # nombre de proxys devant l'application
     MAX_TRACKING_ATTEMPTS = 5
     TRACKING_LOCKOUT_MINUTES = 15
 

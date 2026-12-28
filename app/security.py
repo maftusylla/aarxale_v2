@@ -11,8 +11,11 @@ import ipaddress
 import os
 import secrets
 import string
+import threading
+import time
 from datetime import datetime, timezone
 from functools import wraps
+from urllib.parse import urlsplit
 
 from cryptography.fernet import Fernet, InvalidToken
 from flask import abort, current_app, request
@@ -97,6 +100,44 @@ def role_required(*roles):
         return wrapped
 
     return decorator
+
+
+# --------------------------------------------------------------------------
+# Redirections et limitation de débit
+# --------------------------------------------------------------------------
+def retour_sur(defaut):
+    """Page précédente si elle appartient au site, sinon « defaut » (pas de redirection ouverte)."""
+    ref = request.referrer
+    if ref:
+        cible = urlsplit(ref)
+        if cible.scheme in ("http", "https") and cible.netloc == request.host:
+            return ref
+    return defaut
+
+
+_verrou_debit = threading.Lock()
+
+
+def trop_de_demandes(cle, maximum, secondes, identite=None):
+    """Compte les envois par origine sur une fenêtre glissante, en mémoire seulement.
+
+    L'adresse n'est jamais enregistrée : seule son empreinte salée reste en mémoire,
+    le temps de la fenêtre. Le compteur est propre à chaque processus serveur.
+    """
+    origine = identite or request.remote_addr or "?"
+    jeton = hashlib.sha256(f"{current_app.config['SECRET_KEY']}|{cle}|{origine}".encode()).hexdigest()
+    maintenant = time.monotonic()
+    with _verrou_debit:
+        compteurs = current_app.extensions.setdefault("debit", {})
+        if len(compteurs) > 5000:  # borne la mémoire
+            compteurs.clear()
+        essais = [t for t in compteurs.get(jeton, []) if maintenant - t < secondes]
+        if len(essais) >= maximum:
+            compteurs[jeton] = essais
+            return True
+        essais.append(maintenant)
+        compteurs[jeton] = essais
+    return False
 
 
 # --------------------------------------------------------------------------
@@ -192,6 +233,17 @@ def verify_audit_chain():
 
 def allowed_file(filename):
     return "." in filename and filename.rsplit(".", 1)[1].lower() in current_app.config["ALLOWED_EXTENSIONS"]
+
+
+MIMES = {
+    "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "gif": "image/gif", "webp": "image/webp",
+    "pdf": "application/pdf", "txt": "text/plain", "mp4": "video/mp4", "mp3": "audio/mpeg",
+    "m4a": "audio/mp4", "ogg": "audio/ogg",
+}
+
+
+def mime_de(nom):
+    return MIMES.get((nom or "").rsplit(".", 1)[-1].lower(), "application/octet-stream")
 
 
 def safe_text(value, maxlen=5000):

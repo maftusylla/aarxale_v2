@@ -4,7 +4,7 @@ from flask_login import current_user
 
 from ..extensions import db
 from ..models import LienParental, Ressource, Signalement, User
-from ..security import log_action, role_required
+from ..security import log_action, role_required, trop_de_demandes
 
 bp = Blueprint("parent", __name__, url_prefix="/parent")
 
@@ -41,6 +41,9 @@ def tableau():
 @bp.route("/lier", methods=["POST"])
 @role_required("parent")
 def lier():
+    if trop_de_demandes("liaison", 10, 600, identite=str(current_user.id)):
+        flash("Trop d'essais. Réessaie dans quelques minutes.", "danger")
+        return redirect(url_for("parent.tableau"))
     code = (request.form.get("code") or "").strip().upper()
     mineur = User.query.filter_by(code_liaison=code, role="mineur").first() if code else None
     if not mineur:

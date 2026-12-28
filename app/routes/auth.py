@@ -1,13 +1,17 @@
 """Authentification : connexion avec verrouillage, inscription, mot de passe."""
 from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_required, login_user, logout_user
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from ..extensions import db
 from ..models import TRANCHES_AGE, Etablissement, User, utcnow
-from ..security import log_action, random_code, strong_enough
+from ..security import log_action, random_code, strong_enough, trop_de_demandes
 from .public import espace_utilisateur
 
 bp = Blueprint("auth", __name__)
+
+# Comparaison factice : la réponse met le même temps que le compte existe ou non.
+_HASH_FACTICE = generate_password_hash("compte-inexistant")
 
 
 @bp.route("/connexion", methods=["GET", "POST"])
@@ -15,6 +19,9 @@ def login():
     if current_user.is_authenticated:
         return redirect(espace_utilisateur())
     if request.method == "POST":
+        if trop_de_demandes("connexion", 30, 600):
+            flash("Trop d'essais depuis cet appareil. Réessaie dans quelques minutes.", "danger")
+            return render_template("auth/login.html"), 429
         ident = (request.form.get("identifiant") or "").strip()
         pwd = request.form.get("mot_de_passe") or ""
         user = User.query.filter((User.pseudonyme == ident) | (User.email == ident.lower())).first()
@@ -22,6 +29,8 @@ def login():
         if user and user.est_verrouille:
             flash("Compte temporairement verrouillé après plusieurs échecs. Réessaie dans quelques minutes.", "danger")
             return render_template("auth/login.html"), 429
+        if not user:
+            check_password_hash(_HASH_FACTICE, pwd)
         if not user or not user.check_password(pwd):
             if user:
                 user.enregistrer_echec(cfg["MAX_LOGIN_ATTEMPTS"], cfg["LOCKOUT_MINUTES"])
@@ -61,6 +70,9 @@ def register():
         return redirect(espace_utilisateur())
     etablissements = Etablissement.query.order_by(Etablissement.nom).all()
     if request.method == "POST":
+        if trop_de_demandes("inscription", 20, 3600):
+            flash("Trop d'inscriptions depuis cet appareil. Réessaie plus tard.", "danger")
+            return render_template("auth/register.html", form={}, etablissements=etablissements), 429
         f = request.form
         role = f.get("role", "mineur")
         pseudo = (f.get("pseudonyme") or "").strip()
@@ -108,6 +120,9 @@ def register():
         db.session.commit()
         log_action("inscription", "utilisateur", u.id, role, user=u)
         if u.actif:
+            langue = session.get("langue", "fr")
+            session.clear()  # évite la fixation de session
+            session["langue"] = langue
             session.permanent = True
             login_user(u)
             flash("Compte créé. Bienvenue !", "success")
@@ -130,6 +145,7 @@ def password():
         else:
             current_user.set_password(request.form["nouveau"])
             db.session.commit()
+            login_user(current_user._get_current_object())  # garde cette session, ferme les autres
             log_action("mot_de_passe_modifie", "utilisateur", current_user.id)
             flash("Mot de passe modifié.", "success")
             return redirect(espace_utilisateur())

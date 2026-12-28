@@ -11,6 +11,7 @@ from sqlalchemy import func
 from ..extensions import db
 from ..models import (
     CATEGORIES,
+    PLATEFORMES,
     ROLES,
     STATUTS,
     TYPES_STRUCTURE,
@@ -24,7 +25,7 @@ from ..models import (
     User,
     utcnow,
 )
-from ..security import log_action, role_required, safe_text, strong_enough, verify_audit_chain
+from ..security import log_action, retour_sur, role_required, safe_text, strong_enough, verify_audit_chain
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -32,6 +33,18 @@ bp = Blueprint("admin", __name__, url_prefix="/admin")
 COURT = {"insultes": "Insultes", "menaces": "Menaces", "humiliation": "Humiliations", "rumeurs": "Rumeurs",
          "usurpation": "Faux compte", "contenu_intime": "Contenu intime", "chantage": "Chantage",
          "collectif": "En groupe", "exclusion": "Exclusion", "autre": "Autre"}
+
+
+# Couleurs des graphiques : attachées à l'entité, jamais à son rang (palette vérifiée daltonisme)
+BLEU, ORANGE, AQUA, JAUNE, ROSE, VERT, VIOLET, ROUGE = (
+    "#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647")
+BRUN, ARDOISE, GRIS = "#9a5b13", "#0e7490", "#8fa1a3"
+COULEURS_CATEGORIE = {"insultes": BLEU, "menaces": ORANGE, "humiliation": AQUA, "rumeurs": JAUNE,
+                      "usurpation": ROSE, "contenu_intime": VERT, "chantage": VIOLET, "collectif": ROUGE,
+                      "exclusion": BRUN, "autre": GRIS}
+COULEURS_PLATEFORME = dict(zip(PLATEFORMES, (VERT, ROSE, BLEU, VIOLET, JAUNE, AQUA, ORANGE, ROUGE, GRIS)))
+COULEURS_STATUT = {"nouveau": BLEU, "en_analyse": VIOLET, "en_cours": ORANGE, "oriente": VERT, "clos": GRIS}
+COULEURS_URGENCE = {"faible": GRIS, "moyenne": BLEU, "elevee": "#f2a600", "critique": "#dc3c3d"}
 
 
 def _compte(colonne):
@@ -60,13 +73,23 @@ def tableau():
     clos = Signalement.query.filter(Signalement.statut == "clos", Signalement.clos_le.isnot(None)).all()
     delai_moyen = round(sum((s.clos_le - s.cree_le).total_seconds() for s in clos) / len(clos) / 86400, 1) if clos else None
 
+    categories = sorted(par_cat.items(), key=lambda x: -x[1])
+    plateformes = sorted(par_plateforme.items(), key=lambda x: -x[1])
+    statuts = [(k, par_statut[k]) for k in STATUTS if k in par_statut]
+
     return render_template(
         "admin/tableau.html",
         total=total,
-        par_cat={COURT.get(k, CATEGORIES.get(k, k)): v for k, v in sorted(par_cat.items(), key=lambda x: -x[1])},
-        par_statut={STATUTS.get(k, k): v for k, v in par_statut.items()},
-        par_urgence={URGENCES.get(k, k): par_urgence.get(k, 0) for k in URGENCES},
-        par_plateforme={(k or "Non précisé"): v for k, v in par_plateforme.items()},
+        par_cat={COURT.get(k, CATEGORIES.get(k, k)): v for k, v in categories},
+        par_statut={STATUTS[k]: v for k, v in statuts},
+        par_urgence={URGENCES[k]: par_urgence.get(k, 0) for k in URGENCES},
+        par_plateforme={(k or "Non précisé"): v for k, v in plateformes},
+        couleurs={
+            "categorie": [COULEURS_CATEGORIE.get(k, GRIS) for k, _ in categories],
+            "plateforme": [COULEURS_PLATEFORME.get(k, ARDOISE) for k, _ in plateformes],
+            "statut": [COULEURS_STATUT[k] for k, _ in statuts],
+            "urgence": [COULEURS_URGENCE[k] for k in URGENCES],
+        },
         par_declarant=par_declarant,
         semaines=semaines,
         delai_moyen=delai_moyen,
@@ -126,6 +149,8 @@ def utilisateur_nouveau():
         email = (f.get("email") or "").strip().lower() or None
         if email and User.query.filter_by(email=email).first():
             erreurs.append("E-mail déjà utilisé.")
+        if role == "ecole" and not f.get("etablissement_id", type=int):
+            erreurs.append("Choisis l'établissement du référent.")
         if erreurs:
             for e in erreurs:
                 flash(e, "danger")
@@ -188,7 +213,7 @@ def basculer_utilisateur(uid):
         db.session.commit()
         log_action("compte_active" if u.actif else "compte_desactive", "utilisateur", u.id)
         flash(f"Compte {u.pseudonyme} {'activé' if u.actif else 'désactivé'}.", "success")
-    return redirect(request.referrer or url_for("admin.utilisateurs"))
+    return redirect(retour_sur(url_for("admin.utilisateurs")))
 
 
 # --------------------------------------------------------------------------
@@ -376,7 +401,7 @@ def journal():
     if action:
         q = q.filter_by(action=action)
     page = request.args.get("page", 1, type=int)
-    pagination = q.order_by(JournalAudit.id.desc()).paginate(page=page, per_page=50, error_out=False)
+    pagination = q.order_by(JournalAudit.id.desc()).paginate(page=page, per_page=PAR_PAGE, error_out=False)
     actions = [a for (a,) in db.session.query(JournalAudit.action).distinct().order_by(JournalAudit.action).all()]
     ok, bad = verify_audit_chain()
     return render_template("admin/journal.html", pagination=pagination, actions=actions, action=action, chaine_ok=ok, entree_alteree=bad)

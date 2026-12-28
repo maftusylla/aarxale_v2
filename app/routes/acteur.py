@@ -6,7 +6,7 @@ from sqlalchemy import case
 from ..detection import get_detecteur
 from ..extensions import db
 from ..models import CATEGORIES, STATUTS, URGENCES, Preuve, Signalement, Structure
-from ..security import log_action, role_required
+from ..security import log_action, mime_de, role_required
 from ..services import (
     ajouter_suivi,
     analyser_dossier,
@@ -19,7 +19,13 @@ from ..services import (
 
 bp = Blueprint("acteur", __name__, url_prefix="/acteur")
 
-PAR_PAGE = 25
+PAR_PAGE = 12
+
+SECTIONS = {"synthese": "Synthèse", "preuves": "Preuves", "detection": "Détection",
+            "echanges": "Échanges", "traitement": "Traitement"}
+# Page sur laquelle revenir après chaque action
+SECTION_ACTION = {"note": "echanges", "message": "echanges", "reanalyser": "detection",
+                  "statut": "traitement", "urgence": "traitement", "orienter": "traitement"}
 
 ORDRE_URGENCE = case(
     {"critique": 0, "elevee": 1, "moyenne": 2, "faible": 3}, value=Signalement.urgence, else_=4
@@ -73,9 +79,16 @@ def _charger(reference):
     return Signalement.query.filter_by(reference=reference).first_or_404()
 
 
+def _url_dossier(reference, section):
+    if section == "synthese":
+        return url_for("acteur.dossier", reference=reference)
+    return url_for("acteur.dossier", reference=reference, section=section)
+
+
 @bp.route("/dossier/<reference>", methods=["GET", "POST"])
+@bp.route("/dossier/<reference>/<any(preuves, detection, echanges, traitement):section>", methods=["GET", "POST"])
 @role_required("acteur", "admin")
-def dossier(reference):
+def dossier(reference, section="synthese"):
     s = _charger(reference)
     if request.method == "POST":
         action = request.form.get("action")
@@ -121,13 +134,16 @@ def dossier(reference):
                 abort(400)
         except ValueError as e:
             flash(str(e), "danger")
-        return redirect(url_for("acteur.dossier", reference=s.reference))
+        return redirect(_url_dossier(s.reference, SECTION_ACTION.get(action, section)))
 
-    log_action("dossier_consulte", "signalement", s.id, s.reference)
+    log_action("dossier_consulte", "signalement", s.id, f"{s.reference} {section}")
     integrite = {p.id: verifier_integrite_preuve(p) for p in s.preuves}
     return render_template(
-        "acteur/dossier.html",
+        f"acteur/dossier/{section}.html",
         s=s,
+        section=section,
+        SECTIONS=SECTIONS,
+        url_section=lambda cle: _url_dossier(s.reference, cle),
         det=s.detection,
         suggestions=suggerer_structures(s),
         structures=Structure.query.filter_by(actif=True).order_by(Structure.type, Structure.nom).all(),
@@ -147,8 +163,12 @@ def preuve(preuve_id):
     if not integre:
         flash("ATTENTION : l'empreinte de ce fichier ne correspond plus à celle enregistrée au dépôt.", "danger")
     telecharger = request.args.get("telecharger") == "1"
-    affichable = p.mime.startswith(("image/", "video/", "audio/")) or p.mime in ("application/pdf", "text/plain")
-    return send_file(flux, mimetype=p.mime, as_attachment=telecharger or not affichable, download_name=p.nom_original)
+    mime = mime_de(p.nom_original)
+    resp = send_file(flux, mimetype=mime, as_attachment=telecharger or mime == "application/octet-stream",
+                     download_name=p.nom_original)
+    if mime != "application/pdf":  # le lecteur PDF du navigateur ne fonctionne pas en bac à sable
+        resp.headers["Content-Security-Policy"] = "default-src 'none'; img-src 'self'; media-src 'self'; sandbox"
+    return resp
 
 
 @bp.route("/dossier/<reference>/rapport")

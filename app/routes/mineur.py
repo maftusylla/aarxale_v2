@@ -42,6 +42,7 @@ def nouveau_code():
 def retirer_parent(lien_id):
     lien = LienParental.query.filter_by(id=lien_id, mineur_id=current_user.id).first_or_404()
     lien.actif = False
+    current_user.code_liaison = random_code(8)  # l'ancien code ne doit plus permettre de se relier
     db.session.commit()
     log_action("lien_parental_retire", "lien", lien.id)
     flash("Ce parent n'a plus accès à tes dossiers.", "info")

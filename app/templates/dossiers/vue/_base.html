@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}{{ t('dossier') }} {{ s.reference }}{% endblock %}
+{% block content %}
+<header class="dossier-entete">
+  <div class="d-flex gap-3 align-items-center min-w-0">
+    {{ m.icone_categorie(s.categorie, 'ip-xl') }}
+    <div class="min-w-0">
+      <div class="small texte-doux">{{ t('dossier') }} <strong>{{ s.reference }}</strong> · {{ t('envoye_le') }} {{ s.cree_le|dt }}</div>
+      <h1 class="h3 fw-bold mb-1">{{ tl('categorie', s.categorie, s.categorie_libelle) }}</h1>
+      <div class="small texte-doux">{{ tl('plateforme', s.plateforme, s.plateforme) if s.plateforme else t('appli_non_precisee') }}{% if s.declarant_type != 'victime' %} · {{ t('declare_par') }} : {{ tl('declarant', s.declarant_type, DECLARANTS[s.declarant_type]) }}{% endif %}</div>
+    </div>
+  </div>
+  {% if anonyme %}<a href="{{ url_for('public.suivi_fermer') }}" class="btn btn-soft"><i class="bi bi-lock me-1" aria-hidden="true"></i>{{ t('fermer_dossier') }}</a>{% endif %}
+</header>
+
+{% if s.statut == 'clos' %}
+<div class="alert alert-info d-flex gap-2 align-items-start"><i class="bi bi-info-circle-fill mt-1" aria-hidden="true"></i><div>{{ t('dossier_clos') }}</div></div>
+{% endif %}
+
+<nav class="onglets" aria-label="{{ t('dossier') }}">
+  {% for cle, icone, libelle in [('suivi', 'chat-dots', t('echanges')), ('preuves', 'paperclip', t('preuves')), ('recit', 'file-text', t('ce_que_tu_as_ecrit'))] %}
+  <a href="{{ url_section(cle) }}" class="{{ 'actif' if cle == section }}" {% if cle == section %}aria-current="page"{% endif %}>
+    <i class="bi bi-{{ icone }}" aria-hidden="true"></i><span>{{ libelle }}</span>{% if cle == 'preuves' %}<span class="compte">{{ s.preuves|length }}</span>{% endif %}
+  </a>
+  {% endfor %}
+</nav>
+
+{% block section %}{% endblock %}
+{% endblock %}

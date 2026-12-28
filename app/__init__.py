@@ -21,7 +21,7 @@ def create_app(config_class=Config):
         # Derrière un reverse proxy (Caddy, Nginx, Render) : schéma https et IP réelle.
         from werkzeug.middleware.proxy_fix import ProxyFix
 
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=app.config.get("PROXY_HOPS", 1), x_proto=1, x_host=1)
     os.makedirs(app.instance_path, exist_ok=True)
 
     db.init_app(app)

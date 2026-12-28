@@ -1,0 +1,33 @@
+{% extends "acteur/dossier/_base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block section %}
+<p class="small texte-doux">Chaque consultation de fichier est inscrite au journal d'audit.</p>
+<ul class="liste-preuves">
+  {% for p in s.preuves %}
+  <li class="panneau preuve">
+    <div class="preuve-tete">
+      <span class="icone-pastille ip-blue" aria-hidden="true"><i class="bi bi-{{ 'file-earmark-lock' if p.type == 'fichier' else 'chat-left-text' }}"></i></span>
+      <div class="min-w-0 flex-grow-1">
+        <h2 class="h6 mb-1 coupure">{{ p.nom_original if p.type == 'fichier' else 'Messages copiés' }}</h2>
+        <div class="small texte-doux">Déposé le {{ p.cree_le|dt }}{% if p.taille %} · {{ p.taille|taille }}{% endif %}</div>
+      </div>
+      {% if p.type == 'fichier' %}
+      <div class="d-flex gap-2">
+        <a href="{{ url_for('acteur.preuve', preuve_id=p.id) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary" aria-label="Ouvrir {{ p.nom_original }}"><i class="bi bi-eye me-1" aria-hidden="true"></i>Ouvrir</a>
+        <a href="{{ url_for('acteur.preuve', preuve_id=p.id, telecharger=1) }}" class="btn btn-sm btn-outline-secondary" aria-label="Télécharger {{ p.nom_original }}"><i class="bi bi-download me-1" aria-hidden="true"></i>Télécharger</a>
+      </div>
+      {% endif %}
+    </div>
+    {% if p.type == 'texte' %}<div class="citation texte-preserve">{{ p.texte }}</div>{% endif %}
+    {% if p.commentaire %}<p class="small texte-doux fst-italic mb-0">{{ p.commentaire }}</p>{% endif %}
+    <dl class="preuve-controles">
+      <div><dt>Détection</dt><dd>{% if p.score_detection is not none %}{{ m.badge_detection('abusif' if p.score_detection >= 0.6 else ('a_verifier' if p.score_detection >= 0.35 else 'aucun'), p.score_detection) }}{% else %}Non évalué{% endif %}</dd></div>
+      <div><dt>Intégrité</dt><dd>{% if integrite[p.id] %}<span class="text-success fw-semibold"><i class="bi bi-shield-check" aria-hidden="true"></i> intacte</span>{% else %}<span class="text-danger fw-semibold"><i class="bi bi-shield-x" aria-hidden="true"></i> ALTÉRÉE</span>{% endif %}</dd></div>
+      <div class="large"><dt>Empreinte SHA-256</dt><dd class="font-monospace empreinte coupure">{{ p.sha256 }}</dd></div>
+    </dl>
+  </li>
+  {% else %}
+  <li class="panneau panneau-corps texte-doux">Aucune preuve.</li>
+  {% endfor %}
+</ul>
+{% endblock %}

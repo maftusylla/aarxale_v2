@@ -1,0 +1,42 @@
+{% extends "dossiers/vue/_base.html" %}
+{% block section %}
+<section class="panneau mb-4">
+  <ul class="list-group list-group-flush">
+    {% for p in s.preuves %}
+    <li class="list-group-item d-flex gap-3 align-items-center py-3">
+      <span class="icone-pastille ip-blue ip-sm" aria-hidden="true"><i class="bi bi-{{ 'file-earmark-lock' if p.type == 'fichier' else 'chat-left-text' }}"></i></span>
+      <div class="min-w-0"><div class="fw-semibold coupure">{{ p.nom_original if p.type == 'fichier' else t('messages_copies') }}</div>
+        <div class="small texte-doux">{{ p.cree_le|dt }}{% if p.taille %} · {{ p.taille|taille }}{% endif %}</div></div>
+    </li>
+    {% else %}
+    <li class="list-group-item texte-doux py-3">{{ t('aucune_preuve') }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% if s.statut != 'clos' %}
+<div class="row g-4">
+  <div class="col-md-6">
+    <form method="post" action="{{ url_section('preuves') }}" enctype="multipart/form-data" class="panneau panneau-corps champs h-100 align-content-start">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="preuve_fichier">
+      <div><label class="form-label" for="ajout-fichier">{{ t('ajouter_fichier') }}</label>
+        <input type="file" name="fichier" id="ajout-fichier" class="form-control" required accept="image/*,application/pdf,text/plain,video/mp4,audio/*"
+               data-max-octets="10000000" data-msg-trop-lourd="{{ t('trop_lourd') }}" aria-describedby="ajout-fichier-info">
+        <div class="small fw-semibold mt-1" id="ajout-fichier-info" aria-live="polite"></div></div>
+      <div><label for="ajout-commentaire" class="visually-hidden">{{ t('commentaire_fac') }}</label>
+        <input name="commentaire" id="ajout-commentaire" class="form-control" placeholder="{{ t('commentaire_fac') }}" maxlength="500"></div>
+      <div><button class="btn btn-primary">{{ t('ajouter') }}</button></div>
+    </form>
+  </div>
+  <div class="col-md-6">
+    <form method="post" action="{{ url_section('preuves') }}" class="panneau panneau-corps champs h-100 align-content-start">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="preuve_texte">
+      <div><label class="form-label" for="ajout-texte">{{ t('coller_messages') }}</label>
+        <textarea name="texte" id="ajout-texte" rows="5" class="form-control" required maxlength="5000"></textarea></div>
+      <div><button class="btn btn-outline-primary">{{ t('ajouter') }}</button></div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

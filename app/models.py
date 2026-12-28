@@ -5,6 +5,7 @@ Principes de minimisation (loi n° 2008-12) :
 - les descriptions, messages et preuves sont chiffrés au repos ;
 - un signalement peut être déposé sans compte (code de suivi haché).
 """
+import hashlib
 import json
 from datetime import datetime, timedelta, timezone
 
@@ -116,6 +117,14 @@ class User(UserMixin, db.Model):
     def check_password(self, pwd):
         return check_password_hash(self.password_hash, pwd)
 
+    def get_id(self):
+        # L'empreinte du mot de passe fait partie de l'identifiant de session :
+        # changer le mot de passe déconnecte les autres appareils.
+        return f"{self.id}:{self._empreinte_session()}"
+
+    def _empreinte_session(self):
+        return hashlib.sha256(self.password_hash.encode()).hexdigest()[:16]
+
     @property
     def is_active(self):
         return bool(self.actif)
@@ -143,8 +152,12 @@ class User(UserMixin, db.Model):
 
 
 @login_manager.user_loader
-def load_user(user_id):
-    return db.session.get(User, int(user_id))
+def load_user(identifiant):
+    uid, _, empreinte = str(identifiant).partition(":")
+    u = db.session.get(User, int(uid)) if uid.isdigit() else None
+    if u is None or not u.actif or empreinte != u._empreinte_session():
+        return None
+    return u
 
 
 class LienParental(db.Model):

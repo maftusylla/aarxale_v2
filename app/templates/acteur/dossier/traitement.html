@@ -1,0 +1,52 @@
+{% extends "acteur/dossier/_base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block section %}
+<div class="row g-4">
+  <div class="col-lg-6 d-grid gap-4 align-content-start">
+    <section class="panneau">
+      <div class="panneau-tete"><h2>Statut</h2>{{ m.badge_statut(s.statut) }}</div>
+      <form method="post" class="panneau-corps champs" data-confirmer-si="statut=clos" data-confirmer="Clôturer ce dossier ? Le déclarant ne pourra plus écrire ni ajouter de preuves.">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="statut">
+        <div><label class="form-label" for="t-statut">Nouveau statut</label>
+          <select name="statut" id="t-statut" class="form-select">{% for k, v in STATUTS.items() %}<option value="{{ k }}" {{ 'selected' if s.statut == k }}>{{ v }}</option>{% endfor %}</select></div>
+        <div><label for="t-commentaire" class="form-label">Message au déclarant (facultatif)</label>
+          <input name="commentaire" id="t-commentaire" class="form-control" maxlength="1000"></div>
+        <div><button class="btn btn-primary">Mettre à jour</button></div>
+      </form>
+    </section>
+    <section class="panneau">
+      <div class="panneau-tete"><h2>Urgence</h2>{{ m.badge_urgence(s.urgence) }}</div>
+      <form method="post" class="panneau-corps champs">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="urgence">
+        <div><label class="form-label" for="t-urgence">Réévaluer l'urgence</label>
+          <select name="urgence" id="t-urgence" class="form-select">{% for k, v in URGENCES.items() %}<option value="{{ k }}" {{ 'selected' if s.urgence == k }}>{{ v }}</option>{% endfor %}</select></div>
+        <div><button class="btn btn-outline-secondary">Enregistrer le niveau</button></div>
+      </form>
+    </section>
+  </div>
+  <div class="col-lg-6">
+    <section class="panneau">
+      <div class="panneau-tete"><h2>Orientation</h2></div>
+      <div class="panneau-corps">
+        {% if s.structure %}<div class="alert alert-success">Orienté vers <strong>{{ s.structure.nom }}</strong></div>{% endif %}
+        <h3 class="h6">Suggestions</h3>
+        <ul class="motifs">{% for st in suggestions[:4] %}<li>{{ st.nom }} <span class="texte-doux">({{ st.type_libelle }})</span></li>{% endfor %}</ul>
+        <form method="post" class="champs">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="orienter">
+          <div><label for="t-structure" class="form-label">Structure d'orientation</label>
+            <select name="structure_id" id="t-structure" class="form-select" required>
+              <option value="">Choisir une structure…</option>
+              {% for st in structures %}<option value="{{ st.id }}" {{ 'selected' if suggestions and st.id == suggestions[0].id and not s.structure }}>{{ st.type_libelle }} : {{ st.nom }}</option>{% endfor %}
+            </select></div>
+          <div><label for="t-message" class="form-label">Explication pour la victime (facultatif)</label>
+            <textarea name="message" id="t-message" class="form-control" rows="3" maxlength="1000"></textarea></div>
+          <div><button class="btn btn-success">Orienter</button></div>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

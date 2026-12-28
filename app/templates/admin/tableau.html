@@ -28,37 +28,37 @@
 </div>
 
 <div class="row g-4">
-  <div class="col-xl-8">
+  <div class="col-12">
     <div class="card carte-graphique h-100">
       <div class="card-header"><span>Signalements par semaine</span><span class="small texte-doux fw-normal">8 dernières semaines</span></div>
-      <div class="card-body"><canvas class="graphique" data-type="line" data-labels='{{ semaines.keys()|list|tojson }}' data-values='{{ semaines.values()|list|tojson }}' height="260"></canvas></div>
+      <div class="card-body"><div class="zone-graphique"><canvas class="graphique" data-type="line" data-labels='{{ semaines.keys()|list|tojson }}' data-values='{{ semaines.values()|list|tojson }}' role="img" aria-label="Signalements par semaine"></canvas></div></div>
     </div>
   </div>
-  <div class="col-xl-4">
+  <div class="col-lg-6">
     <div class="card carte-graphique h-100">
       <div class="card-header"><span>Niveau d'urgence</span></div>
-      <div class="card-body"><canvas class="graphique" data-type="doughnut" data-couleurs='["#b9c9c9","#5fb3b2","#f9a406","#c72f44"]' data-labels='{{ par_urgence.keys()|list|tojson }}' data-values='{{ par_urgence.values()|list|tojson }}' height="260"></canvas></div>
+      <div class="card-body"><div class="zone-graphique"><canvas class="graphique" data-type="doughnut" data-labels='{{ par_urgence.keys()|list|tojson }}' data-values='{{ par_urgence.values()|list|tojson }}' data-couleurs='{{ couleurs.urgence|tojson }}' role="img" aria-label="Niveau d'urgence"></canvas></div></div>
     </div>
   </div>
-  <div class="col-xl-6">
-    <div class="card carte-graphique h-100">
-      <div class="card-header"><span>Types de situations</span></div>
-      <div class="card-body"><canvas class="graphique" data-type="bar" data-horizontal="1" data-labels='{{ par_cat.keys()|list|tojson }}' data-values='{{ par_cat.values()|list|tojson }}' height="260"></canvas></div>
-    </div>
-  </div>
-  <div class="col-xl-6">
-    <div class="card carte-graphique h-100">
-      <div class="card-header"><span>Applications concernées</span></div>
-      <div class="card-body"><canvas class="graphique" data-type="bar" data-labels='{{ par_plateforme.keys()|list|tojson }}' data-values='{{ par_plateforme.values()|list|tojson }}' height="260"></canvas></div>
-    </div>
-  </div>
-  <div class="col-lg-6 col-xl-4">
+  <div class="col-lg-6">
     <div class="card carte-graphique h-100">
       <div class="card-header"><span>Statut des dossiers</span></div>
-      <div class="card-body"><canvas class="graphique" data-type="doughnut" data-labels='{{ par_statut.keys()|list|tojson }}' data-values='{{ par_statut.values()|list|tojson }}' height="240"></canvas></div>
+      <div class="card-body"><div class="zone-graphique"><canvas class="graphique" data-type="doughnut" data-labels='{{ par_statut.keys()|list|tojson }}' data-values='{{ par_statut.values()|list|tojson }}' data-couleurs='{{ couleurs.statut|tojson }}' role="img" aria-label="Statut des dossiers"></canvas></div></div>
     </div>
   </div>
-  <div class="col-lg-6 col-xl-4">
+  <div class="col-lg-6">
+    <div class="card carte-graphique h-100">
+      <div class="card-header"><span>Types de situations</span></div>
+      <div class="card-body"><div class="zone-graphique haute"><canvas class="graphique" data-type="bar" data-horizontal="1" data-labels='{{ par_cat.keys()|list|tojson }}' data-values='{{ par_cat.values()|list|tojson }}' data-couleurs='{{ couleurs.categorie|tojson }}' role="img" aria-label="Types de situations"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card carte-graphique h-100">
+      <div class="card-header"><span>Applications concernées</span></div>
+      <div class="card-body"><div class="zone-graphique haute"><canvas class="graphique" data-type="bar" data-horizontal="1" data-labels='{{ par_plateforme.keys()|list|tojson }}' data-values='{{ par_plateforme.values()|list|tojson }}' data-couleurs='{{ couleurs.plateforme|tojson }}' role="img" aria-label="Applications concernées"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
     <div class="card h-100">
       <div class="card-header">Qui signale ?</div>
       <div class="card-body d-grid gap-3">
@@ -72,7 +72,7 @@
       </div>
     </div>
   </div>
-  <div class="col-xl-4">
+  <div class="col-lg-6">
     <div class="card h-100">
       <div class="card-header">Comptes par rôle</div>
       <ul class="list-group list-group-flush">

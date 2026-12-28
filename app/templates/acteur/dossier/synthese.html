@@ -1,0 +1,39 @@
+{% extends "acteur/dossier/_base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block section %}
+<div class="deux-colonnes">
+  <div class="d-grid gap-4">
+    <section class="panneau">
+      <div class="panneau-tete"><h2>Informations</h2></div>
+      <dl class="fiche">
+        <div><dt>Déclarant</dt><dd>{{ DECLARANTS.get(s.declarant_type) }}{% if s.declarant %} ({{ s.declarant.pseudonyme }}){% else %}, anonyme{% endif %}</dd></div>
+        <div><dt>Victime</dt><dd>{{ s.victime.pseudonyme if s.victime else 'non inscrite' }} · {{ s.victime_tranche_age or 'âge non précisé' }}</dd></div>
+        <div><dt>Application</dt><dd>{{ s.plateforme or 'Non précisé' }}</dd></div>
+        <div><dt>Début des faits</dt><dd>{{ s.date_faits.strftime('%d/%m/%Y') if s.date_faits else 'Non précisé' }}</dd></div>
+        <div><dt>Fréquence</dt><dd>{{ FREQUENCES.get(s.frequence, 'Non précisé') }}</dd></div>
+        <div><dt>Auteur présumé</dt><dd>{{ AUTEUR_TYPES.get(s.auteur_type, 'Non précisé') }}</dd></div>
+        <div><dt>Établissement</dt><dd>{{ s.etablissement.nom if s.etablissement else 'Non précisé' }}</dd></div>
+        <div><dt>Partage</dt><dd>Parents : {{ 'oui' if s.partage_parents else 'non' }} · Établissement : {{ 'oui' if s.partage_ecole else 'non' }}</dd></div>
+      </dl>
+    </section>
+    <section class="panneau">
+      <div class="panneau-tete"><h2>Description</h2></div>
+      <div class="panneau-corps"><p class="texte-preserve texte-lecture mb-0">{{ s.description }}</p></div>
+    </section>
+  </div>
+
+  <div class="d-grid gap-4">
+    <section class="panneau panneau-corps">
+      <h2 class="h6 mb-3">Détection assistée</h2>
+      <div class="mb-3">{{ m.badge_detection(det.get('niveau'), det.get('score')) }}</div>
+      <p class="small texte-doux">Urgence calculée : {{ s.score_urgence }} points.</p>
+      <a href="{{ url_section('detection') }}" class="btn btn-soft btn-sm">Voir le détail<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
+    </section>
+    <section class="panneau panneau-corps">
+      <h2 class="h6 mb-3">Orientation</h2>
+      {% if s.structure %}<p>Orienté vers <strong>{{ s.structure.nom }}</strong></p>{% else %}<p class="small texte-doux">Aucune orientation pour le moment.</p>{% endif %}
+      <a href="{{ url_section('traitement') }}" class="btn btn-soft btn-sm">Traiter le dossier<i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></a>
+    </section>
+  </div>
+</div>
+{% endblock %}

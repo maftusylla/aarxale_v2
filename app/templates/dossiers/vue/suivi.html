@@ -1,0 +1,41 @@
+{% extends "dossiers/vue/_base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block section %}
+<div class="colonne-lecture">
+  {{ m.etapes_statut(s.statut) }}
+  {% if s.structure %}
+  <div class="alert alert-success d-flex gap-3 align-items-start">
+    <i class="bi bi-signpost-2-fill fs-4" aria-hidden="true"></i>
+    <div><strong>{{ t('oriente_vers') }} {{ s.structure.nom }}</strong>
+      {% if s.structure.telephone %}<br>{{ t('telephone') }} : <a href="tel:{{ s.structure.telephone }}" class="fw-bold">{{ s.structure.telephone }}</a>{% endif %}
+      {% if s.structure.description %}<br><span class="small">{{ s.structure.description }}</span>{% endif %}
+    </div>
+  </div>
+  {% endif %}
+  <section class="panneau">
+    <div class="panneau-tete"><h2 id="titre-echanges">{{ t('echanges') }}</h2></div>
+    <div class="panneau-corps fil" role="log" aria-labelledby="titre-echanges">
+      {% for su in s.suivis_visibles() %}
+      <div class="bulle {{ 'bulle-moi' if (su.type == 'message' and ((anonyme and not su.auteur_id) or (not anonyme and su.auteur_id == current_user.id))) else 'bulle-equipe' }}">
+        <div class="small fw-semibold">
+          {% if su.type == 'systeme' %}AarXale{% elif su.auteur_id and su.auteur and su.auteur.role in ('acteur', 'admin') %}{{ t('acteur_habilite') }}{% elif su.type == 'message' %}{{ t('toi') }}{% else %}{{ t('equipe') }}{% endif %}
+          <span class="text-muted fw-normal">· {{ su.cree_le|dt }}</span>
+        </div>
+        <div class="texte-preserve">{{ su.contenu }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% if s.statut != 'clos' %}
+    <div class="panneau-pied">
+      <form method="post" action="{{ url_section('suivi') }}" class="d-flex gap-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="message">
+        <label for="nouveau-message" class="visually-hidden">{{ t('ecrire_message') }}</label>
+        <input name="contenu" id="nouveau-message" class="form-control" placeholder="{{ t('ecrire_message') }}" required maxlength="3000">
+        <button class="btn btn-primary" aria-label="{{ t('envoyer_message') }}"><i class="bi bi-send" aria-hidden="true"></i></button>
+      </form>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

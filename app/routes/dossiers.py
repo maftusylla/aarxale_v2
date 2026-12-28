@@ -3,6 +3,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 from flask_login import current_user
 
 from ..extensions import db
+from ..i18n import t
 from ..models import Etablissement, LienParental, Signalement, User
 from ..security import log_action, role_required
 from ..services import (
@@ -15,6 +16,8 @@ from ..services import (
 
 bp = Blueprint("dossiers", __name__, url_prefix="/dossiers")
 ROLES_DECLARANTS = ("mineur", "parent", "ecole")
+ACTIONS_DEPOT = ("message", "preuve_fichier", "preuve_texte")
+SECTION_ACTION = {"message": "suivi", "preuve_fichier": "preuves", "preuve_texte": "preuves", "partage": "recit"}
 
 
 def _charger(reference):
@@ -64,13 +67,23 @@ def nouveau():
     return render_template("dossiers/nouveau.html", form={}, etablissements=etablissements, enfants=enfants)
 
 
+def _url_dossier(reference, section):
+    if section == "suivi":
+        return url_for("dossiers.voir", reference=reference)
+    return url_for("dossiers.voir", reference=reference, section=section)
+
+
 @bp.route("/<reference>", methods=["GET", "POST"])
+@bp.route("/<reference>/<any(preuves, recit):section>", methods=["GET", "POST"])
 @role_required(*ROLES_DECLARANTS)
-def voir(reference):
+def voir(reference, section="suivi"):
     s = _charger(reference)
     peut_agir = current_user.id in (s.declarant_id, s.victime_id)
     if request.method == "POST":
         action = request.form.get("action")
+        if s.statut == "clos" and action in ACTIONS_DEPOT:
+            flash(t("dossier_clos"), "warning")
+            return redirect(_url_dossier(s.reference, section))
         try:
             if action == "message":
                 ajouter_suivi(s, request.form.get("contenu"), current_user, "message", True)
@@ -92,6 +105,7 @@ def voir(reference):
                 abort(400)
         except ValueError as e:
             flash(str(e), "danger")
-        return redirect(url_for("dossiers.voir", reference=s.reference))
-    log_action("dossier_consulte", "signalement", s.id, s.reference)
-    return render_template("dossiers/vue_declarant.html", s=s, anonyme=False, peut_agir=peut_agir)
+        return redirect(_url_dossier(s.reference, SECTION_ACTION[action]))
+    log_action("dossier_consulte", "signalement", s.id, f"{s.reference} {section}")
+    return render_template(f"dossiers/vue/{section}.html", s=s, anonyme=False, peut_agir=peut_agir, section=section,
+                           url_section=lambda cle: _url_dossier(s.reference, cle))

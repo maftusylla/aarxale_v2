@@ -1,0 +1,27 @@
+{% extends "dossiers/vue/_base.html" %}
+{% block section %}
+<div class="colonne-lecture d-grid gap-4">
+  <section class="panneau">
+    <div class="panneau-tete"><h2>{{ t('ce_que_tu_as_ecrit') }}</h2></div>
+    <div class="panneau-corps"><p class="mb-0 texte-preserve texte-lecture">{{ s.description }}</p></div>
+  </section>
+  {% if not anonyme and peut_agir and current_user.role == 'mineur' %}
+  <section class="panneau">
+    <div class="panneau-tete"><h2>{{ t('qui_voit') }}</h2></div>
+    <form method="post" action="{{ url_section('recit') }}" class="panneau-corps">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="partage">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="partage_parents" value="1" id="pp" {{ 'checked' if s.partage_parents }}>
+        <label class="form-check-label" for="pp">{{ t('mes_parents_lies') }}</label>
+      </div>
+      <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" name="partage_ecole" value="1" id="pe" {{ 'checked' if s.partage_ecole }}>
+        <label class="form-check-label" for="pe">{{ t('voir_ecole') }}</label>
+      </div>
+      <button class="btn btn-outline-secondary">{{ t('enregistrer') }}</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

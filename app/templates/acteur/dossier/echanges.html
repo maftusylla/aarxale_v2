@@ -1,0 +1,32 @@
+{% extends "acteur/dossier/_base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block section %}
+<div class="colonne-lecture">
+  <section class="panneau">
+    <div class="panneau-tete"><h2 id="titre-historique">Historique et échanges</h2></div>
+    <div class="panneau-corps fil" role="log" aria-labelledby="titre-historique">
+      {% for su in s.suivis %}
+      <div class="bulle {{ 'bulle-note' if not su.visible_declarant else ('bulle-equipe' if su.auteur and su.auteur.role in ('acteur', 'admin') else 'bulle-declarant') }}">
+        <div class="small fw-semibold">
+          {% if not su.visible_declarant %}<i class="bi bi-lock-fill" aria-hidden="true"></i> Note interne · {% endif %}
+          {% if su.type == 'systeme' %}Système{% elif su.auteur %}{{ su.auteur.libelle }}{% else %}Déclarant anonyme{% endif %}
+          <span class="text-muted fw-normal">· {{ su.cree_le|dt }} · {{ su.type }}</span>
+        </div>
+        <div class="texte-preserve">{{ su.contenu }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="panneau panneau-corps mt-4">
+    <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="t-contenu" class="form-label">Message ou note</label>
+      <textarea name="contenu" id="t-contenu" class="form-control mb-3" rows="4" required maxlength="3000"></textarea>
+      <div class="d-flex flex-wrap gap-2">
+        <button name="action" value="message" class="btn btn-primary"><i class="bi bi-send me-1" aria-hidden="true"></i>Envoyer au déclarant</button>
+        <button name="action" value="note" class="btn btn-outline-secondary"><i class="bi bi-lock me-1" aria-hidden="true"></i>Note interne</button>
+      </div>
+    </form>
+  </section>
+</div>
+{% endblock %}

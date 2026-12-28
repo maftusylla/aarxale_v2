@@ -1,0 +1,36 @@
+{% extends "acteur/dossier/_base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block section %}
+{% set score = det.get('score') or 0 %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <section class="panneau h-100">
+      <div class="panneau-tete"><h2>Détection assistée</h2>{{ m.badge_detection(det.get('niveau'), det.get('score')) }}</div>
+      <div class="panneau-corps">
+        <div class="progress progress-moyen mb-3" role="progressbar" aria-label="Score de détection" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ (score * 100)|round|int }}"><div class="progress-bar {{ 'bg-danger' if score >= 0.6 else ('bg-warning' if score >= 0.35 else 'bg-success') }}" data-largeur="{{ (score * 100)|round|int }}"></div></div>
+        <dl class="fiche fiche-serree">
+          <div><dt>Méthode</dt><dd>{{ det.get('methode', 'Non précisé') }}</dd></div>
+          <div><dt>Score du lexique</dt><dd>{{ det.get('score_lexique', 'Non précisé') }}</dd></div>
+          <div><dt>Score du modèle</dt><dd>{{ det.get('score_modele') if det.get('score_modele') is not none else 'non entraîné' }}</dd></div>
+          <div><dt>Langues</dt><dd>{{ det.langues|join(', ') if det.get('langues') else 'Non précisé' }}</dd></div>
+        </dl>
+        {% if det.get('categories') %}<h3 class="h6 mt-4">Catégories</h3><div class="d-flex flex-wrap gap-2">{% for c in det.categories %}<span class="badge text-bg-light border">{{ c }}</span>{% endfor %}</div>{% endif %}
+        {% if det.get('termes') %}<h3 class="h6 mt-4">Termes repérés</h3><div class="d-flex flex-wrap gap-2">{% for tm in det.termes %}<code class="terme">{{ tm }}</code>{% endfor %}</div>{% endif %}
+      </div>
+    </section>
+  </div>
+  <div class="col-lg-6">
+    <section class="panneau h-100">
+      <div class="panneau-tete"><h2>Calcul de l'urgence</h2><strong>{{ s.score_urgence }} pts</strong></div>
+      <div class="panneau-corps">
+        <ul class="motifs">{% for mo in det.get('motifs_urgence', []) %}<li>{{ mo }}</li>{% endfor %}</ul>
+        <p class="small texte-doux">Aide à la décision : vérifiez toujours le contexte.</p>
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button name="action" value="reanalyser" class="btn btn-outline-secondary"><i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Relancer l'analyse</button>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

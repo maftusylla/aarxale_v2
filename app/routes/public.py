@@ -1,9 +1,12 @@
 """Espace public : accueil, prévention, urgence, signalement anonyme et suivi."""
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+import time
+
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user
 
-from ..i18n import LANGUES
+from ..i18n import LANGUES, t
 from ..models import Etablissement, Ressource, Signalement, Structure
+from ..security import retour_sur, trop_de_demandes
 from ..services import (
     ajouter_preuve_fichier,
     ajouter_preuve_texte,
@@ -62,7 +65,7 @@ def langue(code):
 
             current_user.langue = code
             db.session.commit()
-    return redirect(request.referrer or url_for("public.index"))
+    return redirect(retour_sur(url_for("public.index")))
 
 
 @bp.route("/urgence")
@@ -100,6 +103,9 @@ def signaler():
         return redirect(url_for("dossiers.nouveau"))
     etablissements = Etablissement.query.order_by(Etablissement.nom).all()
     if request.method == "POST":
+        if trop_de_demandes("signalement", 60, 3600):
+            flash("Trop de signalements envoyés depuis ce réseau. Si tu es en danger, appelle le 116 ou le 17.", "danger")
+            return render_template("public/signaler.html", form=request.form, etablissements=etablissements), 429
         d, erreurs = lire_formulaire_signalement(request.form)
         if erreurs:
             for e in erreurs:
@@ -132,6 +138,9 @@ def confirmation():
 @bp.route("/suivi", methods=["GET", "POST"])
 def suivi():
     if request.method == "POST":
+        if trop_de_demandes("suivi", 30, 600):
+            flash("Trop d'essais depuis ce réseau. Réessaie dans quelques minutes.", "danger")
+            return render_template("public/suivi_acces.html"), 429
         s, etat = tenter_acces_suivi(request.form.get("reference"), request.form.get("code"))
         if etat == "bloque":
             flash("Trop d'essais pour cette référence. Réessaie dans quelques minutes.", "danger")
@@ -140,6 +149,7 @@ def suivi():
             flash("Référence ou code incorrect.", "danger")
             return render_template("public/suivi_acces.html"), 400
         session["suivi_anonyme"] = s.id
+        session["suivi_vu_le"] = time.time()
         return redirect(url_for("public.suivi_dossier"))
     return render_template("public/suivi_acces.html")
 
@@ -148,18 +158,34 @@ def _dossier_anonyme():
     sid = session.get("suivi_anonyme")
     if not sid:
         return None
+    # Appareil souvent partagé : l'accès anonyme expire après 30 minutes sans activité.
+    duree = current_app.config["PERMANENT_SESSION_LIFETIME"].total_seconds()
+    if time.time() - session.get("suivi_vu_le", 0) > duree:
+        session.pop("suivi_anonyme", None)
+        return None
+    session["suivi_vu_le"] = time.time()
     from ..extensions import db
 
     return db.session.get(Signalement, sid)
 
 
+def _url_suivi(section):
+    if section == "suivi":
+        return url_for("public.suivi_dossier")
+    return url_for("public.suivi_dossier", section=section)
+
+
 @bp.route("/suivi/dossier", methods=["GET", "POST"])
-def suivi_dossier():
+@bp.route("/suivi/dossier/<any(preuves, recit):section>", methods=["GET", "POST"])
+def suivi_dossier(section="suivi"):
     s = _dossier_anonyme()
     if not s:
         return redirect(url_for("public.suivi"))
     if request.method == "POST":
         action = request.form.get("action")
+        if s.statut == "clos" and action in ("message", "preuve_fichier", "preuve_texte"):
+            flash(t("dossier_clos"), "warning")
+            return redirect(_url_suivi(section))
         try:
             if action == "message":
                 ajouter_suivi(s, request.form.get("contenu"), None, "message", True)
@@ -174,8 +200,8 @@ def suivi_dossier():
                 abort(400)
         except ValueError as e:
             flash(str(e), "danger")
-        return redirect(url_for("public.suivi_dossier"))
-    return render_template("dossiers/vue_declarant.html", s=s, anonyme=True)
+        return redirect(_url_suivi("suivi" if action == "message" else "preuves"))
+    return render_template(f"dossiers/vue/{section}.html", s=s, anonyme=True, section=section, url_section=_url_suivi)
 
 
 @bp.route("/suivi/fermer")

@@ -2,6 +2,10 @@
    AarXale — base : typographie, liens, focus, accessibilité, utilitaires
    ========================================================================= */
 
+/* Barres de défilement masquées partout : molette, clavier et tactile fonctionnent toujours */
+html, body, * { scrollbar-width: none; }
+::-webkit-scrollbar { display: none; }
+
 body { font-optical-sizing: auto; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 
 h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6, .display-5, .display-6 {
