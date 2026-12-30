@@ -13,10 +13,10 @@
 <form method="post" class="panneau" novalidate>
   <div class="panneau-corps champs champs-2">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div class="pleine"><label class="form-label" for="e-nom">Nom</label><input name="nom" id="e-nom" class="form-control" required value="{{ e.nom if e else '' }}"></div>
-    <div><label class="form-label" for="e-type">Type</label><input name="type" id="e-type" class="form-control" placeholder="CEM, lycée, école élémentaire" value="{{ e.type if e and e.type else '' }}"></div>
-    <div><label class="form-label" for="e-commune">Commune</label><input name="commune" id="e-commune" class="form-control" value="{{ e.commune if e and e.commune else '' }}"></div>
-    <div><label class="form-label" for="e-region">Région</label><input name="region" id="e-region" class="form-control" value="{{ e.region if e and e.region else '' }}"></div>
+    <div class="pleine"><label class="form-label" for="e-nom">Nom</label><input name="nom" id="e-nom" maxlength="150" data-min="2" class="form-control" required value="{{ e.nom if e else '' }}"></div>
+    <div><label class="form-label" for="e-type">Type</label><input name="type" id="e-type" maxlength="40" class="form-control" placeholder="CEM, lycée, école élémentaire" value="{{ e.type if e and e.type else '' }}"></div>
+    <div><label class="form-label" for="e-commune">Commune</label><input name="commune" id="e-commune" maxlength="80" class="form-control" value="{{ e.commune if e and e.commune else '' }}"></div>
+    <div><label class="form-label" for="e-region">Région</label><input name="region" id="e-region" maxlength="60" class="form-control" value="{{ e.region if e and e.region else '' }}"></div>
   </div>
   <div class="panneau-pied d-flex flex-wrap gap-2 justify-content-end">
     <a class="btn btn-link" href="{{ url_for('admin.etablissements') }}">Annuler</a>

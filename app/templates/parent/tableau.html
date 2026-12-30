@@ -29,7 +29,7 @@
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <label class="form-label small">Code de liaison affiché dans l'espace de votre enfant</label>
           <div class="input-group">
-            <input name="code" class="form-control text-uppercase" required maxlength="12">
+            <input name="code" class="form-control text-uppercase" required maxlength="12" data-format="code8">
             <button class="btn btn-outline-primary">Lier</button>
           </div>
         </form>

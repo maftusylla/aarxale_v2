@@ -5,7 +5,7 @@ from flask_login import current_user
 from ..extensions import db
 from ..i18n import t
 from ..models import Etablissement, LienParental, Signalement, User
-from ..security import log_action, role_required
+from ..security import log_action, refuser, role_required
 from ..services import (
     ajouter_preuve_fichier,
     ajouter_preuve_texte,
@@ -47,12 +47,14 @@ def nouveau():
                 victime = db.session.get(User, enfant_id)
                 d["partage_parents"] = True
         else:  # école
-            d["etablissement_id"] = current_user.etablissement_id
+            d["etablissement_id"], d["etablissement_libre"] = current_user.etablissement_id, None
+            erreurs.pop("etablissement_libre", None)
             d["partage_ecole"] = True
         if erreurs:
-            for e in erreurs:
+            for e in erreurs.values():
                 flash(e, "danger")
-            return render_template("dossiers/nouveau.html", form=request.form, etablissements=etablissements, enfants=enfants), 400
+            return render_template("dossiers/nouveau.html", form=request.form, erreurs=erreurs,
+                                   etablissements=etablissements, enfants=enfants), 400
         s, _ = creer_signalement(d, declarant=current_user, declarant_type=declarant_type, victime=victime)
         for f in request.files.getlist("preuves"):
             if f and f.filename:
@@ -107,7 +109,10 @@ def voir(reference, section="suivi"):
             else:
                 abort(400)
         except ValueError as e:
-            flash(str(e), "danger")
+            section = SECTION_ACTION[action]
+            refuser({{"message": "contenu", "preuve_fichier": "fichier", "preuve_texte": "texte"}[action]: str(e)})
+            return render_template(f"dossiers/vue/{section}.html", s=s, anonyme=False, peut_agir=peut_agir, section=section,
+                                   url_section=lambda cle: _url_dossier(s.reference, cle)), 400
         return redirect(_url_dossier(s.reference, SECTION_ACTION[action]))
     log_action("dossier_consulte", "signalement", s.id, f"{s.reference} {section}")
     return render_template(f"dossiers/vue/{section}.html", s=s, anonyme=False, peut_agir=peut_agir, section=section,

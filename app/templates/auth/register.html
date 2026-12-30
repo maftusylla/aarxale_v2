@@ -27,39 +27,45 @@
       <div class="row g-3">
         <div class="col-md-6">
           <label class="form-label" for="pseudo">Pseudonyme</label>
-          <input name="pseudonyme" id="pseudo" class="form-control" required value="{{ form.get('pseudonyme', '') }}" autocomplete="username" placeholder="ex. etoile221">
+          <input name="pseudonyme" id="pseudo" data-pseudo="1" maxlength="40" class="form-control" required value="{{ form.get('pseudonyme', '') }}" autocomplete="username" placeholder="ex. etoile221">
         </div>
         <div class="col-md-6" data-pour="mineur">
           <label class="form-label" for="age">{{ t('f_age') }}</label>
-          <select name="tranche_age" id="age" class="form-select">
+          <select name="tranche_age" id="age" data-requis="1" class="form-select">
             <option value="">Choisir</option>
             {% for a in TRANCHES_AGE %}<option {{ 'selected' if form.get('tranche_age') == a }}>{{ a }}</option>{% endfor %}
           </select>
         </div>
         <div class="col-md-6" data-pour="parent ecole acteur">
           <label class="form-label" for="nom">Nom affiché</label>
-          <input name="nom_affiche" id="nom" class="form-control" value="{{ form.get('nom_affiche', '') }}">
+          <input name="nom_affiche" id="nom" maxlength="120" class="form-control" value="{{ form.get('nom_affiche', '') }}">
         </div>
         <div class="col-12" data-pour="parent ecole acteur">
           <label class="form-label" for="email">E-mail</label>
-          <input name="email" id="email" type="email" class="form-control" value="{{ form.get('email', '') }}" autocomplete="email">
+          <input name="email" id="email" data-requis="1" maxlength="120" type="email" class="form-control" value="{{ form.get('email', '') }}" autocomplete="email">
         </div>
         <div class="col-12" data-pour="mineur ecole">
-          <label class="form-label" for="etab">Établissement <span class="texte-doux fw-normal" data-pour="mineur">(facultatif)</span></label>
-          <select name="etablissement_id" id="etab" class="form-select">
+          <label class="form-label" for="etab">{{ t('etablissement') }} <span class="texte-doux fw-normal" data-pour="mineur">({{ t('facultatif') }})</span></label>
+          <select name="etablissement_id" id="etab" data-requis-pour="ecole" class="form-select">
             <option value="">Choisir</option>
             {% for e in etablissements %}<option value="{{ e.id }}" {{ 'selected' if form.get('etablissement_id')|string == e.id|string }}>{{ e.nom }}</option>{% endfor %}
+            <option value="autre" {{ 'selected' if form.get('etablissement_id') == 'autre' }}>{{ t('etab_autre') }}</option>
           </select>
+          <div class="mt-3" data-si-autre="etab">
+            <label class="form-label" for="etab-libre">{{ t('etab_nom') }}</label>
+            <input name="etablissement_libre" id="etab-libre" class="form-control" maxlength="150" autocomplete="off" data-requis="1" data-min="2"
+                   data-msg="{{ t('err_etab_nom') }}" placeholder="{{ t('etab_exemple') }}" value="{{ form.get('etablissement_libre', '') }}">
+          </div>
         </div>
         <div class="col-md-6">
           <label class="form-label" for="mdp1">Mot de passe</label>
-          <input name="mot_de_passe" id="mdp1" type="password" class="form-control" required minlength="8" autocomplete="new-password">
+          <input name="mot_de_passe" id="mdp1" data-mdp="1" type="password" class="form-control" required minlength="8" autocomplete="new-password">
           <div class="jauge mt-2" aria-hidden="true"><span id="force-mdp"></span></div>
           <div class="form-text" id="force-libelle">8 caractères minimum, lettres et chiffres.</div>
         </div>
         <div class="col-md-6">
           <label class="form-label" for="mdp2">Confirmation</label>
-          <input name="confirmation" id="mdp2" type="password" class="form-control" required autocomplete="new-password">
+          <input name="confirmation" id="mdp2" data-identique="mdp1" type="password" class="form-control" required autocomplete="new-password">
         </div>
       </div>
       <div class="form-check my-4">

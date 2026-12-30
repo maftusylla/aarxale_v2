@@ -35,7 +35,12 @@
     </ul>
   </div>
 {%- endmacro %}
-<body class="{% if espace_pro %}espace-pro{% else %}avec-quitter{% endif %} {% block body_class %}{% endblock %}">
+<body class="{% if espace_pro %}espace-pro{% else %}avec-quitter{% endif %} {% block body_class %}{% endblock %}"
+      data-messages="{{ {'obligatoire': t('err_obligatoire'), 'court': t('err_court'), 'date_future': t('err_date_future'),
+        'date_ancienne': t('err_date_ancienne'), 'date_invalide': t('err_date_invalide'), 'nombre': t('err_nombre'),
+        'email': t('err_email'), 'mdp': t('err_mdp'), 'identique': t('err_identique'), 'pseudo': t('err_pseudo'),
+        'vide': t('err_fichier_vide'), 'type': t('err_fichier_type'), 'lourd': t('trop_lourd'), 'reference': t('err_reference'), 'code8': t('err_code'), 'tel': t('err_tel')}|tojson|forceescape }}">
+  {% if request.erreurs_saisie %}<div id="saisie-refusee" hidden data-erreurs="{{ request.erreurs_saisie|tojson|forceescape }}" data-valeurs="{{ request.valeurs_saisie|tojson|forceescape }}"></div>{% endif %}
   <a class="lien-evitement visually-hidden-focusable" href="#contenu">{{ t('aller_contenu') }}</a>
 
   {% macro messages() -%}

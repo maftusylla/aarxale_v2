@@ -13,12 +13,12 @@
 <form method="post" class="panneau" novalidate>
   <div class="panneau-corps champs champs-2">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <div class="pleine"><label class="form-label" for="r-titre">Titre</label><input name="titre" id="r-titre" class="form-control" required value="{{ saisie.titre if saisie else '' }}"></div>
-    <div class="pleine"><label class="form-label" for="r-resume">Résumé</label><input name="resume" id="r-resume" class="form-control" value="{{ saisie.resume if saisie and saisie.resume else '' }}"></div>
+    <div class="pleine"><label class="form-label" for="r-titre">Titre</label><input name="titre" id="r-titre" maxlength="160" class="form-control" required value="{{ saisie.titre if saisie else '' }}"></div>
+    <div class="pleine"><label class="form-label" for="r-resume">Résumé</label><input name="resume" id="r-resume" maxlength="300" class="form-control" value="{{ saisie.resume if saisie and saisie.resume else '' }}"></div>
     <div><label class="form-label" for="r-public">Public</label><select name="public" id="r-public" class="form-select">{% for k, v in [('tous', 'Tous'), ('mineur', 'Jeunes'), ('parent', 'Parents'), ('ecole', 'Établissements')] %}<option value="{{ k }}" {{ 'selected' if saisie and saisie.public == k }}>{{ v }}</option>{% endfor %}</select></div>
     <div><label class="form-label" for="r-langue">Langue</label><select name="langue" id="r-langue" class="form-select"><option value="fr">Français</option><option value="wo" {{ 'selected' if saisie and saisie.langue == 'wo' }}>Wolof</option></select></div>
-    <div><label class="form-label" for="r-ordre">Ordre d'affichage</label><input name="ordre" id="r-ordre" type="number" class="form-control" value="{{ saisie.ordre if saisie else 0 }}"></div>
-    <div class="pleine"><label class="form-label" for="r-contenu">Contenu</label><textarea name="contenu" id="r-contenu" rows="14" class="form-control" required>{{ saisie.contenu if saisie else '' }}</textarea>
+    <div><label class="form-label" for="r-ordre">Ordre d'affichage</label><input name="ordre" id="r-ordre" min="0" max="9999" step="1" type="number" class="form-control" value="{{ saisie.ordre if saisie else 0 }}"></div>
+    <div class="pleine"><label class="form-label" for="r-contenu">Contenu</label><textarea name="contenu" id="r-contenu" maxlength="20000" rows="14" class="form-control" required>{{ saisie.contenu if saisie else '' }}</textarea>
       <div class="form-text">Paragraphes séparés par une ligne vide. Une ligne commençant par « - » crée une liste. **gras** met en valeur.</div></div>
     <div class="form-check"><input type="checkbox" class="form-check-input" name="publie" value="1" id="pub" {{ 'checked' if not saisie or saisie.publie }}><label for="pub" class="form-check-label">Publiée</label></div>
     {% if e %}<div><a href="{{ url_for('public.ressource', slug=e.slug) }}" target="_blank" rel="noopener">Voir la page publique</a></div>{% endif %}

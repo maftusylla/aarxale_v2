@@ -12,6 +12,138 @@
     });
   }
 
+  // ------------------------------------------------------------------
+  // Contrôles de saisie : signalés au champ, dès qu'il est rempli ou validé
+  // (le serveur refait les mêmes contrôles).
+  // ------------------------------------------------------------------
+  var MSG = JSON.parse(document.body.dataset.messages || "{}");
+  var EXTENSIONS = /\.(png|jpe?g|gif|webp|pdf|txt|mp4|mp3|m4a|ogg)$/i;
+
+  var taille = function (o) {
+    if (o < 1024) return o + " o";
+    if (o < 1048576) return Math.round(o / 1024) + " Ko";
+    return (o / 1048576).toFixed(1).replace(".", ",") + " Mo";
+  };
+
+  // Espaces et caractères invisibles ne comptent pas comme du contenu
+  var nettoyer = function (v) { return v.replace(/[\s\u200B-\u200D\u2060\uFEFF]+/g, " ").trim(); };
+
+  var probleme = function (c) {
+    if (c.disabled || /^(hidden|radio|submit|button|search)$/.test(c.type) || c.closest(".d-none")) return "";
+    var requis = c.required || c.dataset.requis;
+    if (c.type === "checkbox") return requis && !c.checked ? MSG.obligatoire : "";
+    if (c.type === "file") {
+      if (!c.files.length) return requis ? MSG.obligatoire : "";
+      var total = 0;
+      for (var i = 0; i < c.files.length; i++) {
+        var f = c.files[i];
+        if (!EXTENSIONS.test(f.name)) return f.name + " : " + MSG.type;
+        if (!f.size) return f.name + " : " + MSG.vide;
+        total += f.size;
+      }
+      return c.dataset.maxOctets && total > +c.dataset.maxOctets ? MSG.lourd.replace("{taille}", taille(total)) : "";
+    }
+    if (c.validity.badInput) return c.type === "date" ? MSG.date_invalide : MSG.nombre;
+    // Un mot de passe est pris tel quel, sauf s'il n'est fait que d'espaces
+    var v = c.type !== "password" ? nettoyer(c.value) : nettoyer(c.value) && c.value;
+    if (c.dataset.identique) {
+      if (!v) return requis ? MSG.obligatoire : "";
+      return c.value !== document.getElementById(c.dataset.identique).value ? MSG.identique : "";
+    }
+    if (!v) return requis ? c.dataset.msg || MSG.obligatoire : "";
+    if (c.type === "date") return c.validity.rangeOverflow ? MSG.date_future : c.validity.rangeUnderflow ? MSG.date_ancienne : "";
+    if (c.type === "number") return c.validity.valid ? "" : MSG.nombre;
+    if (c.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return MSG.email;
+    if (c.dataset.pseudo && !/^[\p{L}\p{N}._-]{3,40}$/u.test(v)) return MSG.pseudo;
+    if (c.dataset.mdp && !(v.length >= 8 && /\p{N}/u.test(v) && /\p{L}/u.test(v))) return MSG.mdp;
+    if (c.dataset.format === "reference" && !/^AX-\d{4}-[A-Z0-9]{6}$/i.test(v)) return MSG.reference;
+    if (c.dataset.format === "code8" && !/^[A-Z0-9]{8}$/i.test(v)) return MSG.code8;
+    if (c.dataset.format === "tel" && !(/^\+?[0-9 ().-]+$/.test(v) && /^\D*(\d\D*){2,15}$/.test(v))) return MSG.tel;
+    if (c.dataset.min && v.length < +c.dataset.min) return c.dataset.msg || MSG.court;
+    return "";
+  };
+
+  var numeroMessage = 0;
+  var afficherProbleme = function (c, texte) {
+    var bloc = c.messageErreur;
+    c.classList.toggle("is-invalid", !!texte);
+    c.setAttribute("aria-invalid", !!texte);
+    if (!texte) { if (bloc) bloc.classList.replace("d-block", "d-none"); return; }
+    if (!bloc) {
+      bloc = c.messageErreur = document.createElement("div");
+      bloc.className = "invalid-feedback d-block";
+      bloc.id = "msg-champ-" + ++numeroMessage;
+      bloc.setAttribute("role", "alert");
+      var apres = c.closest(".input-group") || c;
+      if (c.type === "checkbox") c.parentNode.appendChild(bloc);
+      else apres.parentNode.insertBefore(bloc, apres.nextSibling);
+      // Les champs fichier gardent leur description : sa dernière entrée liste les fichiers choisis
+      if (c.type !== "file") c.setAttribute("aria-describedby", ((c.getAttribute("aria-describedby") || "") + " " + bloc.id).trim());
+    }
+    bloc.classList.replace("d-none", "d-block");
+    bloc.textContent = texte;
+  };
+
+  var controler = function (c) {
+    var texte = probleme(c);
+    afficherProbleme(c, texte);
+    return !texte;
+  };
+
+  document.querySelectorAll("form[method=post]").forEach(function (f) {
+    f.noValidate = true;
+    ["input", "change", "focusout"].forEach(function (type) {
+      f.addEventListener(type, function (e) {
+        var c = e.target;
+        if (!c.matches("input, textarea, select")) return;
+        // Pendant la frappe, on ne fait que retirer une erreur corrigée
+        var saisi = c.type === "file" || c.value !== "" || c.validity.badInput;
+        if (c.classList.contains("is-invalid") || (type !== "input" && saisi)) controler(c);
+      });
+    });
+    if (f.hasAttribute("data-etapes")) return;  // le parcours en étapes gère son envoi
+    f.addEventListener("submit", function (e) {
+      var premier = null;
+      f.querySelectorAll("input, textarea, select").forEach(function (c) { if (!controler(c) && !premier) premier = c; });
+      if (premier) { e.preventDefault(); e.stopImmediatePropagation(); premier.focus(); }
+    });
+  });
+
+  // Saisie refusée par le serveur : remettre ce qui a été tapé et marquer les champs
+  var refus = document.getElementById("saisie-refusee");
+  if (refus) {
+    var erreursServeur = JSON.parse(refus.dataset.erreurs || "{}");
+    var valeurs = JSON.parse(refus.dataset.valeurs || "{}");
+    var cible = Array.prototype.filter.call(document.querySelectorAll("form[method=post]:not([data-etapes])"), function (f) {
+      return Object.keys(erreursServeur).some(function (nom) { return f.elements[nom]; });
+    })[0];
+    if (cible) {
+      Object.keys(valeurs).forEach(function (nom) {
+        Array.prototype.forEach.call(cible.querySelectorAll("input, textarea, select"), function (c) {
+          if (c.name !== nom || /^(hidden|password|file)$/.test(c.type)) return;
+          if (c.type === "radio" || c.type === "checkbox") c.checked = c.value === valeurs[nom];
+          else c.value = valeurs[nom];
+        });
+      });
+      var premierRefus = null;
+      Object.keys(erreursServeur).forEach(function (nom) {
+        var c = cible.querySelector("[name='" + nom + "']");
+        if (!c || c.type === "radio") return;
+        afficherProbleme(c, erreursServeur[nom]);
+        premierRefus = premierRefus || c;
+      });
+      if (premierRefus) premierRefus.focus();
+    }
+  }
+
+  // « Mon établissement n'est pas dans la liste » : affiche le champ libre
+  document.querySelectorAll("[data-si-autre]").forEach(function (bloc) {
+    var liste = document.getElementById(bloc.dataset.siAutre);
+    var maj = function () { bloc.classList.toggle("d-none", liste.value !== "autre"); };
+    liste.addEventListener("change", maj);
+    maj();
+  });
+
   // Aide « danger immédiat »
   var danger = document.getElementById("danger");
   var aide = document.getElementById("danger-aide");
@@ -89,9 +221,8 @@
         if (err) err.classList.toggle("d-none", choisi);
         ok = ok && choisi;
       }
-      sec.querySelectorAll("textarea[required], input[required]:not([type=radio])").forEach(function (ch) {
-        var v = ch.checkValidity();
-        ch.classList.toggle("is-invalid", !v);
+      sec.querySelectorAll("input, textarea, select").forEach(function (ch) {
+        var v = controler(ch);
         if (!v && ok) ch.focus();
         ok = ok && v;
       });
@@ -102,7 +233,7 @@
     btnPrec.addEventListener("click", function () { afficher(courant - 1); });
     formulaire.addEventListener("submit", function (e) {
       for (var k = 1; k <= total; k++) {
-        if (!etapeValide(k)) { e.preventDefault(); afficher(k); return; }
+        if (!etapeValide(k)) { e.preventDefault(); afficher(k, false); etapeValide(k); return; }
       }
       btnEnv.disabled = true;
       btnEnv.setAttribute("aria-busy", "true");
@@ -121,7 +252,7 @@
     var desc = formulaire.querySelector("#description");
     var compteur = formulaire.querySelector("[data-compteur=description]");
     if (desc && compteur) {
-      var majC = function () { compteur.textContent = desc.value.length + " / 5000"; if (desc.value.length >= 10) desc.classList.remove("is-invalid"); desc.setAttribute("aria-invalid", desc.classList.contains("is-invalid")); };
+      var majC = function () { compteur.textContent = desc.value.length + " / 5000"; };
       desc.addEventListener("input", majC); majC();
     }
 
@@ -137,8 +268,17 @@
       });
     }
 
-    // Après une erreur serveur : reprendre à l'étape des détails si la situation est déjà choisie
-    afficher(formulaire.querySelector("input[name=categorie]:checked") && formulaire.dataset.erreur ? 2 : 1, false);
+    // Après une erreur serveur : ouvrir la première étape fautive et marquer ses champs
+    var erreurs = JSON.parse(formulaire.dataset.erreurs || "{}");
+    var depart = total;
+    Object.keys(erreurs).forEach(function (nom) {
+      var c = formulaire.querySelector("[name='" + nom + "']");
+      if (!c) return;
+      depart = Math.min(depart, +c.closest(".etape-form").dataset.etape);
+      if (nom === "categorie") formulaire.querySelector("[data-erreur=categorie]").classList.remove("d-none");
+      else if (c.type !== "radio") afficherProbleme(c, erreurs[nom]);
+    });
+    afficher(Object.keys(erreurs).length ? depart : 1, false);
   }
 
   // Inscription : champs selon le rôle
@@ -146,6 +286,9 @@
   if (form) {
     var majRole = function () {
       var role = (form.querySelector("input[name=role]:checked") || {}).value;
+      form.querySelectorAll("[data-requis-pour]").forEach(function (el) {
+        el.dataset.requis = el.dataset.requisPour === role ? "1" : "";
+      });
       form.querySelectorAll("[data-pour]").forEach(function (el) {
         el.classList.toggle("d-none", el.dataset.pour.split(" ").indexOf(role) === -1);
       });
@@ -177,35 +320,13 @@
     });
   }
 
-  // ------------------------------------------------------------------
-  // Fichiers : liste avec tailles et blocage au-delà de la limite serveur
-  // ------------------------------------------------------------------
-  var taille = function (o) {
-    if (o < 1024) return o + " o";
-    if (o < 1048576) return Math.round(o / 1024) + " Ko";
-    return (o / 1048576).toFixed(1).replace(".", ",") + " Mo";
-  };
+  // Fichiers : liste des fichiers choisis avec leur taille
   document.querySelectorAll("input[type=file][data-max-octets]").forEach(function (champ) {
-    var max = +champ.dataset.maxOctets;
     var info = document.getElementById((champ.getAttribute("aria-describedby") || "").split(" ").pop());
-    var form = champ.closest("form");
-    var verifier = function () {
-      var total = 0, noms = [];
-      Array.prototype.forEach.call(champ.files, function (f) { total += f.size; noms.push(f.name + " (" + taille(f.size) + ")"); });
-      var tropLourd = total > max;
-      champ.classList.toggle("is-invalid", tropLourd);
-      champ.setAttribute("aria-invalid", tropLourd);
-      if (info) {
-        info.classList.toggle("text-danger", tropLourd);
-        info.textContent = tropLourd ? champ.dataset.msgTropLourd.replace("{taille}", taille(total))
-                                      : (noms.length ? "✓ " + noms.join(", ") : "");
-      }
-      return !tropLourd;
-    };
-    champ.addEventListener("change", verifier);
-    if (form) form.addEventListener("submit", function (e) {
-      if (!verifier()) { e.preventDefault(); e.stopImmediatePropagation(); champ.focus(); }
-    }, true);
+    champ.addEventListener("change", function () {
+      var noms = Array.prototype.map.call(champ.files, function (f) { return f.name + " (" + taille(f.size) + ")"; });
+      if (info) info.textContent = noms.join(", ");
+    });
   });
 
   // Confirmation avant une action irréversible (data-confirmer sur le formulaire)

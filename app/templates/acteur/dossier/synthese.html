@@ -12,7 +12,7 @@
         <div><dt>Début des faits</dt><dd>{{ s.date_faits.strftime('%d/%m/%Y') if s.date_faits else 'Non précisé' }}</dd></div>
         <div><dt>Fréquence</dt><dd>{{ FREQUENCES.get(s.frequence, 'Non précisé') }}</dd></div>
         <div><dt>Auteur présumé</dt><dd>{{ AUTEUR_TYPES.get(s.auteur_type, 'Non précisé') }}</dd></div>
-        <div><dt>Établissement</dt><dd>{{ s.etablissement.nom if s.etablissement else 'Non précisé' }}</dd></div>
+        <div><dt>Établissement</dt><dd>{% if s.etablissement %}{{ s.etablissement.nom }}{% elif s.etablissement_libre %}{{ s.etablissement_libre }} <span class="texte-doux">(saisi, hors liste)</span>{% else %}Non précisé{% endif %}</dd></div>
         <div><dt>Partage</dt><dd>Parents : {{ 'oui' if s.partage_parents else 'non' }} · Établissement : {{ 'oui' if s.partage_ecole else 'non' }}</dd></div>
       </dl>
     </section>

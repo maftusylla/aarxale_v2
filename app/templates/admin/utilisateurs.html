@@ -33,7 +33,7 @@
       <tr>
         <td><strong>{{ x.pseudonyme }}</strong>{% if x.nom_affiche %}<div class="small texte-doux">{{ x.nom_affiche }}</div>{% endif %}{% if x.email %}<div class="small texte-doux">{{ x.email }}</div>{% endif %}</td>
         <td>{{ x.role_libelle }}{% if x.tranche_age %}<div class="small texte-doux">{{ x.tranche_age }}</div>{% endif %}</td>
-        <td class="small">{% if x.etablissement or x.structure %}{{ x.etablissement.nom if x.etablissement else x.structure.nom }}{% else %}<span class="texte-doux">Aucun</span>{% endif %}</td>
+        <td class="small">{% if x.etablissement or x.structure %}{{ x.etablissement.nom if x.etablissement else x.structure.nom }}{% elif x.etablissement_libre %}{{ x.etablissement_libre }} <span class="texte-doux">(hors liste)</span>{% else %}<span class="texte-doux">Aucun</span>{% endif %}</td>
         <td class="small text-nowrap">{{ x.derniere_connexion|dt }}<div class="texte-doux">Créé le {{ x.cree_le|dt(false) }}</div></td>
         <td>{% if not x.actif %}<span class="badge text-bg-warning">Inactif</span>{% elif x.est_verrouille %}<span class="badge text-bg-danger">Verrouillé</span>{% else %}<span class="badge text-bg-success">Actif</span>{% endif %}</td>
         <td class="text-end text-nowrap actions-ligne">

@@ -9,16 +9,18 @@
 import hashlib
 import ipaddress
 import os
+import re
 import secrets
 import string
 import threading
 import time
+import unicodedata
 from datetime import datetime, timezone
 from functools import wraps
 from urllib.parse import urlsplit
 
 from cryptography.fernet import Fernet, InvalidToken
-from flask import abort, current_app, request
+from flask import abort, current_app, flash, request
 from flask_login import current_user
 from sqlalchemy.types import Text, TypeDecorator
 
@@ -141,6 +143,28 @@ def trop_de_demandes(cle, maximum, secondes, identite=None):
 
 
 # --------------------------------------------------------------------------
+# Saisies refusées
+# --------------------------------------------------------------------------
+_JAMAIS_RENVOYES = {"csrf_token", "mot_de_passe", "confirmation", "actuel", "nouveau", "code"}
+
+
+def refuser(erreurs):
+    """Signale des erreurs {champ: message} sur la page qui va être affichée.
+
+    Elles apparaissent en haut de page et sous chaque champ, et la saisie est conservée
+    (sauf mots de passe et codes secrets). Rien n'est stocké dans le cookie de session.
+    """
+    request.erreurs_saisie = erreurs
+    request.valeurs_saisie = {k: v for k, v in request.form.items() if k not in _JAMAIS_RENVOYES}
+    for message in erreurs.values():
+        flash(message, "danger")
+
+
+def telephone_valide(numero):
+    return bool(re.fullmatch(r"\+?[0-9 ().\-]+", numero)) and 2 <= sum(c.isdigit() for c in numero) <= 15
+
+
+# --------------------------------------------------------------------------
 # Codes et références
 # --------------------------------------------------------------------------
 _ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # sans 0/O, 1/I pour éviter les confusions
@@ -247,5 +271,16 @@ def mime_de(nom):
 
 
 def safe_text(value, maxlen=5000):
-    value = (value or "").strip()
-    return "".join(ch for ch in value if ch in string.printable or ord(ch) > 127)[:maxlen]
+    value = "".join(ch for ch in (value or "") if ch in string.printable or ord(ch) > 127).strip()
+    # Un texte fait uniquement d'espaces ou de caractères invisibles compte comme vide.
+    if all(ch.isspace() or unicodedata.category(ch) == "Cf" for ch in value):
+        return ""
+    return value[:maxlen]
+
+
+def email_valide(email):
+    return bool(re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email or "")) and len(email) <= 120
+
+
+def pseudo_valide(pseudo):
+    return 3 <= len(pseudo) <= 40 and all(c.isalnum() or c in "._-" for c in pseudo)

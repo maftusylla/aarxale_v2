@@ -6,6 +6,7 @@ Les vues restent minces ; les règles de gestion (chap. 4.6) sont ici.
 import io
 import json
 import os
+import unicodedata
 import uuid
 from datetime import date, datetime, timedelta
 
@@ -15,6 +16,7 @@ from werkzeug.utils import secure_filename
 
 from .detection import get_detecteur
 from .extensions import db
+from .i18n import t
 from .models import (
     AUTEUR_TYPES,
     CATEGORIES,
@@ -22,6 +24,7 @@ from .models import (
     PLATEFORMES,
     STATUTS,
     TRANCHES_AGE,
+    Etablissement,
     Preuve,
     Signalement,
     Structure,
@@ -122,9 +125,40 @@ def suggerer_structures(s: Signalement):
 # --------------------------------------------------------------------------
 # Formulaire de signalement
 # --------------------------------------------------------------------------
+DATE_FAITS_MIN = date(2000, 1, 1)
+
+
+def cle_nom(nom):
+    """Nom comparable : sans accents, casse, ponctuation ni espaces superflus."""
+    brut = unicodedata.normalize("NFKD", nom or "").casefold()
+    return " ".join("".join(c if c.isalnum() else " " for c in brut if not unicodedata.combining(c)).split())
+
+
+def lire_etablissement(form, erreurs):
+    """Établissement choisi dans la liste, ou nom saisi librement. Retourne (id, nom_libre)."""
+    choix = form.get("etablissement_id", "")
+    if choix.isdecimal():
+        e = db.session.get(Etablissement, int(choix))
+        return (e.id if e else None), None
+    nom = " ".join(safe_text(form.get("etablissement_libre"), 150).split())
+    if not nom:
+        if choix == "autre":
+            erreurs["etablissement_libre"] = t("err_etab_nom")
+        return None, None
+    if len(cle_nom(nom)) < 2:
+        erreurs["etablissement_libre"] = t("err_etab_nom")
+        return None, nom
+    # Si le nom saisi est déjà dans la liste, on rattache le dossier à cet établissement.
+    for e in Etablissement.query.all():
+        if cle_nom(e.nom) == cle_nom(nom):
+            return e.id, None
+    return None, nom
+
+
 def lire_formulaire_signalement(form):
-    """Valide et normalise les champs. Retourne (donnees, erreurs)."""
-    erreurs = []
+    """Valide et normalise les champs. Retourne (donnees, erreurs par nom de champ)."""
+    erreurs = {}
+    etablissement_id, etablissement_libre = lire_etablissement(form, erreurs)
     d = {
         "categorie": form.get("categorie", ""),
         "plateforme": form.get("plateforme", ""),
@@ -136,30 +170,33 @@ def lire_formulaire_signalement(form):
         "victime_tranche_age": form.get("victime_tranche_age") or None,
         "partage_parents": form.get("partage_parents") == "1",
         "partage_ecole": form.get("partage_ecole") == "1",
-        "etablissement_id": form.get("etablissement_id", type=int),
+        "etablissement_id": etablissement_id,
+        "etablissement_libre": etablissement_libre,
         "messages_colles": safe_text(form.get("messages_colles"), 5000),
         "date_faits": None,
     }
     if d["categorie"] not in CATEGORIES:
-        erreurs.append("Choisis ce qui s'est passé.")
+        erreurs["categorie"] = t("err_categorie")
     if d["plateforme"] and d["plateforme"] not in PLATEFORMES:
-        erreurs.append("Application inconnue.")
+        erreurs["plateforme"] = t("err_choix")
     if d["frequence"] and d["frequence"] not in FREQUENCES:
-        erreurs.append("Fréquence inconnue.")
+        erreurs["frequence"] = t("err_choix")
     if d["auteur_type"] not in AUTEUR_TYPES:
         d["auteur_type"] = "inconnu"
     if d["victime_tranche_age"] and d["victime_tranche_age"] not in TRANCHES_AGE:
         d["victime_tranche_age"] = None
-    if len(d["description"]) < 10:
-        erreurs.append("Décris un peu plus ce qui s'est passé (au moins 10 caractères).")
+    if len(" ".join(d["description"].split())) < 10:
+        erreurs["description"] = t("err_description")
     brute = form.get("date_faits")
     if brute:
         try:
             d["date_faits"] = date.fromisoformat(brute)
             if d["date_faits"] > date.today():
-                erreurs.append("La date ne peut pas être dans le futur.")
+                erreurs["date_faits"] = t("err_date_future")
+            elif d["date_faits"] < DATE_FAITS_MIN:
+                erreurs["date_faits"] = t("err_date_ancienne")
         except ValueError:
-            erreurs.append("Date invalide.")
+            erreurs["date_faits"] = t("err_date_invalide")
     return d, erreurs
 
 
@@ -168,6 +205,9 @@ def creer_signalement(d, declarant=None, declarant_type="victime", victime=None)
 
     Retourne (signalement, code_suivi_en_clair_ou_None).
     """
+    etablissement_id, etablissement_libre = d.get("etablissement_id"), d.get("etablissement_libre")
+    if victime and not etablissement_id and not etablissement_libre:
+        etablissement_id, etablissement_libre = victime.etablissement_id, victime.etablissement_libre
     s = Signalement(
         reference=new_reference(),
         declarant_id=declarant.id if declarant else None,
@@ -182,7 +222,8 @@ def creer_signalement(d, declarant=None, declarant_type="victime", victime=None)
         danger_immediat=d["danger_immediat"],
         contenu_intime=d["contenu_intime"] or d["categorie"] == "contenu_intime",
         victime_tranche_age=d["victime_tranche_age"] or (victime.tranche_age if victime else None),
-        etablissement_id=d.get("etablissement_id") or (victime.etablissement_id if victime else None),
+        etablissement_id=etablissement_id,
+        etablissement_libre=etablissement_libre,
         partage_parents=d["partage_parents"],
         partage_ecole=d["partage_ecole"],
     )

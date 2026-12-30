@@ -1,4 +1,5 @@
 """Espace public : accueil, prévention, urgence, signalement anonyme et suivi."""
+import re
 import time
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, session, url_for
@@ -6,7 +7,7 @@ from flask_login import current_user
 
 from ..i18n import LANGUES, t
 from ..models import Etablissement, Ressource, Signalement, Structure
-from ..security import retour_sur, trop_de_demandes
+from ..security import refuser, retour_sur, trop_de_demandes
 from ..services import (
     ajouter_preuve_fichier,
     ajouter_preuve_texte,
@@ -108,9 +109,10 @@ def signaler():
             return render_template("public/signaler.html", form=request.form, etablissements=etablissements), 429
         d, erreurs = lire_formulaire_signalement(request.form)
         if erreurs:
-            for e in erreurs:
+            for e in erreurs.values():
                 flash(e, "danger")
-            return render_template("public/signaler.html", form=request.form, etablissements=etablissements), 400
+            return render_template("public/signaler.html", form=request.form, erreurs=erreurs,
+                                   etablissements=etablissements), 400
         declarant_type = request.form.get("declarant_type", "victime")
         if declarant_type not in ("victime", "parent", "temoin"):
             declarant_type = "victime"
@@ -141,12 +143,20 @@ def suivi():
         if trop_de_demandes("suivi", 30, 600):
             flash("Trop d'essais depuis ce réseau. Réessaie dans quelques minutes.", "danger")
             return render_template("public/suivi_acces.html"), 429
+        erreurs = {}
+        if not re.fullmatch(r"AX-\d{4}-[A-Z0-9]{6}", (request.form.get("reference") or "").strip().upper()):
+            erreurs["reference"] = t("err_reference")
+        if not re.fullmatch(r"[A-Z0-9]{8}", (request.form.get("code") or "").strip().upper()):
+            erreurs["code"] = t("err_code")
+        if erreurs:
+            refuser(erreurs)
+            return render_template("public/suivi_acces.html"), 400
         s, etat = tenter_acces_suivi(request.form.get("reference"), request.form.get("code"))
         if etat == "bloque":
             flash("Trop d'essais pour cette référence. Réessaie dans quelques minutes.", "danger")
             return render_template("public/suivi_acces.html"), 429
         if not s:
-            flash("Référence ou code incorrect.", "danger")
+            refuser({"code": "Référence ou code incorrect."})
             return render_template("public/suivi_acces.html"), 400
         session["suivi_anonyme"] = s.id
         session["suivi_vu_le"] = time.time()
@@ -199,7 +209,10 @@ def suivi_dossier(section="suivi"):
             else:
                 abort(400)
         except ValueError as e:
-            flash(str(e), "danger")
+            section = "suivi" if action == "message" else "preuves"
+            refuser({{"message": "contenu", "preuve_fichier": "fichier", "preuve_texte": "texte"}[action]: str(e)})
+            return render_template(f"dossiers/vue/{section}.html", s=s, anonyme=True, section=section,
+                                   url_section=_url_suivi), 400
         return redirect(_url_suivi("suivi" if action == "message" else "preuves"))
     return render_template(f"dossiers/vue/{section}.html", s=s, anonyme=True, section=section, url_section=_url_suivi)
 

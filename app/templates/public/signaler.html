@@ -9,7 +9,7 @@
   </div>
 </div>
 <div class="deux-colonnes">
-  <form method="post" enctype="multipart/form-data" class="surface p-3 p-md-4 p-lg-5" novalidate {% if form %}data-erreur="1"{% endif %}>
+  <form method="post" enctype="multipart/form-data" class="surface p-3 p-md-4 p-lg-5" novalidate data-etapes {% if erreurs %}data-erreurs="{{ erreurs|tojson|forceescape }}"{% endif %}>
     {% with mode='public' %}{% include "partials/form_signalement.html" %}{% endwith %}
   </form>
   <div class="d-none d-lg-block collant">{% include "partials/aside_signalement.html" %}</div>

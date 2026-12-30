@@ -5,10 +5,11 @@ import unicodedata
 from datetime import timedelta
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
-from flask_login import current_user
+from flask_login import current_user, login_user
 from sqlalchemy import func
 
 from ..extensions import db
+from ..services import cle_nom, lire_etablissement
 from ..models import (
     CATEGORIES,
     PLATEFORMES,
@@ -25,7 +26,7 @@ from ..models import (
     User,
     utcnow,
 )
-from ..security import log_action, retour_sur, role_required, safe_text, strong_enough, verify_audit_chain
+from ..security import email_valide, log_action, pseudo_valide, refuser, retour_sur, role_required, telephone_valide, safe_text, strong_enough, verify_audit_chain
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -139,29 +140,34 @@ def utilisateur_nouveau():
         f = request.form
         role = f.get("role")
         pseudo = (f.get("pseudonyme") or "").strip()
-        erreurs = []
+        erreurs = {}
         if role not in ("acteur", "ecole", "admin"):
-            erreurs.append("Rôle invalide.")
-        if not pseudo or User.query.filter_by(pseudonyme=pseudo).first():
-            erreurs.append("Pseudonyme vide ou déjà pris.")
+            erreurs["role"] = "Rôle invalide."
+        if not pseudo_valide(pseudo):
+            erreurs["pseudonyme"] = "3 à 40 caractères : lettres, chiffres, . _ - (sans espace)."
+        elif User.query.filter_by(pseudonyme=pseudo).first():
+            erreurs["pseudonyme"] = "Ce pseudonyme est déjà pris."
         if not strong_enough(f.get("mot_de_passe") or ""):
-            erreurs.append("Mot de passe trop faible.")
+            erreurs["mot_de_passe"] = "Au moins 8 caractères avec des lettres et des chiffres."
         email = (f.get("email") or "").strip().lower() or None
-        if email and User.query.filter_by(email=email).first():
-            erreurs.append("E-mail déjà utilisé.")
-        if role == "ecole" and not f.get("etablissement_id", type=int):
-            erreurs.append("Choisis l'établissement du référent.")
+        if email and not email_valide(email):
+            erreurs["email"] = "Adresse e-mail invalide."
+        elif email and User.query.filter_by(email=email).first():
+            erreurs["email"] = "Cette adresse e-mail est déjà utilisée."
+        etablissement = db.session.get(Etablissement, f.get("etablissement_id", type=int) or 0)
+        if role == "ecole" and not etablissement:
+            erreurs["etablissement_id"] = "Choisis l'établissement du référent."
+        structure = db.session.get(Structure, f.get("structure_id", type=int) or 0)
         if erreurs:
-            for e in erreurs:
-                flash(e, "danger")
-            return render_template("admin/utilisateur_form.html", u=None, saisie=f, **_liste_choix())
+            refuser(erreurs)
+            return render_template("admin/utilisateur_form.html", u=None, saisie=f, **_liste_choix()), 400
         u = User(
             pseudonyme=pseudo,
             role=role,
             email=email,
             nom_affiche=safe_text(f.get("nom_affiche"), 120) or None,
-            etablissement_id=f.get("etablissement_id", type=int) if role == "ecole" else None,
-            structure_id=f.get("structure_id", type=int) if role == "acteur" else None,
+            etablissement_id=etablissement.id if role == "ecole" else None,
+            structure_id=structure.id if role == "acteur" and structure else None,
         )
         u.set_password(f["mot_de_passe"])
         db.session.add(u)
@@ -179,25 +185,48 @@ def utilisateur_modifier(uid):
     if request.method == "POST":
         f = request.form
         email = (f.get("email") or "").strip().lower() or None
-        autre = User.query.filter(User.email == email, User.id != u.id).first() if email else None
         nouveau_mdp = f.get("mot_de_passe") or ""
-        if autre:
-            flash("E-mail déjà utilisé.", "danger")
-        elif nouveau_mdp and not strong_enough(nouveau_mdp):
-            flash("Mot de passe trop faible.", "danger")
-        else:
-            u.email = email
-            u.nom_affiche = safe_text(f.get("nom_affiche"), 120) or None
-            if u.role == "ecole":
-                u.etablissement_id = f.get("etablissement_id", type=int)
-            if u.role == "acteur":
-                u.structure_id = f.get("structure_id", type=int)
-            if nouveau_mdp:
-                u.set_password(nouveau_mdp)
-            db.session.commit()
-            log_action("compte_modifie_admin", "utilisateur", u.id, u.role)
-            flash(f"Compte {u.pseudonyme} mis à jour.", "success")
-            return redirect(url_for("admin.utilisateurs"))
+        erreurs = {}
+        if email and not email_valide(email):
+            erreurs["email"] = "Adresse e-mail invalide."
+        elif email and User.query.filter(User.email == email, User.id != u.id).first():
+            erreurs["email"] = "Cette adresse e-mail est déjà utilisée."
+        if nouveau_mdp and not strong_enough(nouveau_mdp):
+            erreurs["mot_de_passe"] = "Au moins 8 caractères avec des lettres et des chiffres."
+        ajouter = u.role == "ecole" and u.etablissement_libre and f.get("ajouter_etablissement") == "1"
+        etablissement = db.session.get(Etablissement, f.get("etablissement_id", type=int) or 0)
+        if u.role == "ecole" and not etablissement and not ajouter:
+            erreurs["etablissement_id"] = "Choisis l'établissement du référent."
+        if erreurs:
+            refuser(erreurs)
+            return render_template("admin/utilisateur_form.html", u=u, saisie=f, **_liste_choix()), 400
+        u.email = email
+        u.nom_affiche = safe_text(f.get("nom_affiche"), 120) or None
+        if u.role == "ecole":
+            if ajouter:
+                # Réutilise l'établissement s'il a été ajouté entre-temps
+                eid, _ = lire_etablissement({"etablissement_libre": u.etablissement_libre}, {})
+                if not eid:
+                    nouvel = Etablissement(nom=u.etablissement_libre)
+                    db.session.add(nouvel)
+                    db.session.flush()
+                    log_action("etablissement_cree", "etablissement", nouvel.id, nouvel.nom, commit=False)
+                    eid = nouvel.id
+                u.etablissement_id = eid
+            else:
+                u.etablissement_id = etablissement.id
+            u.etablissement_libre = None
+        if u.role == "acteur":
+            structure = db.session.get(Structure, f.get("structure_id", type=int) or 0)
+            u.structure_id = structure.id if structure else None
+        if nouveau_mdp:
+            u.set_password(nouveau_mdp)
+        db.session.commit()
+        if nouveau_mdp and u.id == current_user.id:
+            login_user(u)  # l'admin change son propre mot de passe : garde cette session
+        log_action("compte_modifie_admin", "utilisateur", u.id, u.role)
+        flash(f"Compte {u.pseudonyme} mis à jour.", "success")
+        return redirect(url_for("admin.utilisateurs"))
     return render_template("admin/utilisateur_form.html", u=u, saisie={}, **_liste_choix())
 
 
@@ -207,6 +236,9 @@ def basculer_utilisateur(uid):
     u = db.session.get(User, uid) or abort(404)
     if u.id == current_user.id:
         flash("Tu ne peux pas désactiver ton propre compte.", "warning")
+    elif not u.actif and u.role == "ecole" and not u.etablissement_id:
+        flash("Rattache d'abord ce référent à un établissement, puis active le compte.", "warning")
+        return redirect(url_for("admin.utilisateur_modifier", uid=u.id))
     else:
         u.actif = not u.actif
         u.verrouille_jusqua = None
@@ -236,22 +268,32 @@ def etablissements():
 def etablissement_form(eid=None):
     e = (db.session.get(Etablissement, eid) or abort(404)) if eid else None
     if request.method == "POST":
-        nom = safe_text(request.form.get("nom"), 150)
-        if not nom:
-            flash("Le nom est obligatoire.", "danger")
-        else:
-            nouveau = e is None
-            e = e or Etablissement()
-            e.nom = nom
-            e.type = safe_text(request.form.get("type"), 40)
-            e.commune = safe_text(request.form.get("commune"), 80)
-            e.region = safe_text(request.form.get("region"), 60)
-            if nouveau:
-                db.session.add(e)
-            db.session.commit()
-            log_action("etablissement_cree" if nouveau else "etablissement_modifie", "etablissement", e.id, nom)
-            flash("Établissement ajouté." if nouveau else "Établissement mis à jour.", "success")
-            return redirect(url_for("admin.etablissements"))
+        nom = " ".join(safe_text(request.form.get("nom"), 150).split())
+        commune = safe_text(request.form.get("commune"), 80)
+        doublon = any(
+            x is not e and cle_nom(x.nom) == cle_nom(nom) and cle_nom(x.commune) == cle_nom(commune)
+            for x in Etablissement.query.all()
+        )
+        erreur = None
+        if len(nom) < 2:
+            erreur = "Le nom est obligatoire (2 caractères au moins)."
+        elif doublon:
+            erreur = "Cet établissement existe déjà dans cette commune."
+        if erreur:
+            refuser({"nom": erreur})
+            return render_template("admin/etablissement_form.html", e=e), 400
+        nouveau = e is None
+        e = e or Etablissement()
+        e.nom = nom
+        e.type = safe_text(request.form.get("type"), 40)
+        e.commune = commune
+        e.region = safe_text(request.form.get("region"), 60)
+        if nouveau:
+            db.session.add(e)
+        db.session.commit()
+        log_action("etablissement_cree" if nouveau else "etablissement_modifie", "etablissement", e.id, nom)
+        flash("Établissement ajouté." if nouveau else "Établissement mis à jour.", "success")
+        return redirect(url_for("admin.etablissements"))
     return render_template("admin/etablissement_form.html", e=e)
 
 
@@ -300,10 +342,15 @@ def structure_form(sid=None):
         cible.description = safe_text(request.form.get("description"), 1000)
         cible.urgence = request.form.get("urgence") == "1"
         cible.actif = request.form.get("actif") == "1"
+        erreurs = {}
         if not cible.nom:
+            erreurs["nom"] = "Le nom est obligatoire."
+        if cible.telephone and not telephone_valide(cible.telephone):
+            erreurs["telephone"] = "Numéro invalide : chiffres, espaces et + uniquement."
+        if erreurs:
             db.session.rollback()
-            flash("Le nom est obligatoire.", "danger")
-            return render_template("admin/structure_form.html", e=cible if not nouveau else None, saisie=cible)
+            refuser(erreurs)
+            return render_template("admin/structure_form.html", e=st, saisie=st), 400
         if nouveau:
             db.session.add(cible)
         db.session.commit()
@@ -359,12 +406,20 @@ def ressource_form(rid=None):
         cible.contenu = safe_text(request.form.get("contenu"), 20000)
         cible.public = request.form.get("public") if request.form.get("public") in ("mineur", "parent", "ecole", "tous") else "tous"
         cible.langue = request.form.get("langue") if request.form.get("langue") in ("fr", "wo") else "fr"
-        cible.ordre = request.form.get("ordre", type=int) or 0
+        saisi = (request.form.get("ordre") or "").strip()
+        erreurs = {}
+        if not cible.titre:
+            erreurs["titre"] = "Le titre est obligatoire."
+        if not cible.contenu:
+            erreurs["contenu"] = "Le contenu est obligatoire."
+        if saisi and not (saisi.isdecimal() and int(saisi) <= 9999):
+            erreurs["ordre"] = "Entre un nombre entier entre 0 et 9999."
         cible.publie = request.form.get("publie") == "1"
-        if not cible.titre or not cible.contenu:
+        if erreurs:
             db.session.rollback()
-            flash("Titre et contenu obligatoires.", "danger")
-            return render_template("admin/ressource_form.html", e=r, saisie=cible)
+            refuser(erreurs)
+            return render_template("admin/ressource_form.html", e=r, saisie=r), 400
+        cible.ordre = int(saisi or 0)
         if nouveau:
             base = _slugify(cible.titre)
             slug, i = base, 2

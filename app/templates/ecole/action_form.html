@@ -7,8 +7,8 @@
 <form method="post" class="panneau panneau-corps champs-2">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="pleine"><label class="form-label" for="a-titre">Titre</label><input name="titre" id="a-titre" class="form-control" placeholder="Ex. : Causerie classe de 4e B" required maxlength="160"></div>
-  <div><label class="form-label" for="a-date">Date</label><input name="date" id="a-date" type="date" class="form-control"></div>
-  <div><label class="form-label" for="a-nb">Participants</label><input name="participants" id="a-nb" type="number" min="0" class="form-control"></div>
+  <div><label class="form-label" for="a-date">Date</label><input name="date" id="a-date" type="date" class="form-control" min="2000-01-01"></div>
+  <div><label class="form-label" for="a-nb">Participants</label><input name="participants" id="a-nb" type="number" min="0" max="100000" step="1" class="form-control"></div>
   <div class="pleine"><label class="form-label" for="a-desc">Description</label><textarea name="description" id="a-desc" class="form-control" rows="4" maxlength="2000"></textarea></div>
   <div class="pleine"><button class="btn btn-primary">Enregistrer l'action</button></div>
 </form>

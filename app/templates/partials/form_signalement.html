@@ -107,7 +107,7 @@
     </div>
     <div class="col-md-6">
       <label class="form-label" for="date_faits">{{ t('f_quand') }}</label>
-      <input type="date" name="date_faits" id="date_faits" class="form-control" value="{{ form.get('date_faits', '') }}">
+      <input type="date" name="date_faits" id="date_faits" class="form-control" min="2000-01-01" max="{{ aujourdhui }}" value="{{ form.get('date_faits', '') }}">
     </div>
   </div>
 
@@ -130,24 +130,33 @@
         {% for a in TRANCHES_AGE %}<option value="{{ a }}" {{ 'selected' if form.get('victime_tranche_age') == a }}>{{ tl('age', a, a) }}</option>{% endfor %}
       </select>
     </div>
-    {% if mode == 'public' %}
+  </div>
+  {% endif %}
+
+  {% if mode in ('public', 'parent') or (mode == 'mineur' and not current_user.etablissement_id and not current_user.etablissement_libre) %}
+  <div class="row g-3 mb-4">
     <div class="col-md-6">
       <label class="form-label" for="etab">{{ t('etablissement') }} <span class="texte-doux fw-normal">({{ t('facultatif') }})</span></label>
       <select name="etablissement_id" id="etab" class="form-select">
         <option value="">Choisir</option>
         {% for e in etablissements %}<option value="{{ e.id }}" {{ 'selected' if form.get('etablissement_id')|string == e.id|string }}>{{ e.nom }}</option>{% endfor %}
+        <option value="autre" {{ 'selected' if form.get('etablissement_id') == 'autre' }}>{{ t('etab_autre') }}</option>
       </select>
     </div>
-    {% endif %}
+    <div class="col-md-6" data-si-autre="etab">
+      <label class="form-label" for="etab-libre">{{ t('etab_nom') }}</label>
+      <input name="etablissement_libre" id="etab-libre" class="form-control" maxlength="150" autocomplete="off" data-requis="1" data-min="2"
+             data-msg="{{ t('err_etab_nom') }}" placeholder="{{ t('etab_exemple') }}" value="{{ form.get('etablissement_libre', '') }}">
+      {% if mode == 'mineur' %}<div class="form-text">{{ t('etab_hors_liste_partage') }}</div>{% endif %}
+    </div>
   </div>
   {% endif %}
 
   <div class="mb-4">
     <label class="form-label" for="description">{{ t('f_desc') }} <span class="text-danger" aria-hidden="true">*</span></label>
-    <textarea name="description" id="description" rows="5" class="form-control" required minlength="10" maxlength="5000"
-              aria-describedby="aide-description err-description" placeholder="{{ t('desc_exemple') }}">{{ form.get('description', '') }}</textarea>
+    <textarea name="description" id="description" rows="5" class="form-control" required data-min="10" maxlength="5000" data-msg="{{ t('err_description') }}"
+              aria-describedby="aide-description" placeholder="{{ t('desc_exemple') }}">{{ form.get('description', '') }}</textarea>
     <div class="d-flex justify-content-between gap-3 form-text"><span id="aide-description">{{ t('f_desc_aide') }}</span><span data-compteur="description" class="text-nowrap" aria-hidden="true"></span></div>
-    <div class="invalid-feedback" id="err-description">{{ t('err_description') }}</div>
   </div>
 
   <div class="mb-2">
@@ -164,7 +173,7 @@
     <span class="icone-pastille ip-teal mb-2" aria-hidden="true"><i class="bi bi-cloud-arrow-up-fill"></i></span>
     <div class="fw-bold">{{ t('f_preuve') }}</div>
     <div class="small texte-doux" id="aide-preuves">{{ t('preuve_aide') }}</div>
-    <input type="file" name="preuves" class="form-control" multiple accept="image/*,application/pdf,text/plain,video/mp4,audio/*" id="champ-preuves"
+    <input type="file" name="preuves" class="form-control" multiple accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.mp4,.mp3,.m4a,.ogg" id="champ-preuves"
            aria-describedby="aide-preuves liste-fichiers" data-max-octets="10000000" data-msg-trop-lourd="{{ t('trop_lourd') }}">
     <div class="small fw-semibold mt-2" id="liste-fichiers" aria-live="polite"></div>
   </label>

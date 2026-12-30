@@ -6,7 +6,7 @@ from sqlalchemy import case
 from ..detection import get_detecteur
 from ..extensions import db
 from ..models import CATEGORIES, STATUTS, URGENCES, Preuve, Signalement, Structure
-from ..security import log_action, mime_de, role_required
+from ..security import log_action, mime_de, refuser, role_required, safe_text
 from ..services import (
     ajouter_suivi,
     analyser_dossier,
@@ -90,6 +90,7 @@ def _url_dossier(reference, section):
 @role_required("acteur", "admin")
 def dossier(reference, section="synthese"):
     s = _charger(reference)
+    refus = False
     if request.method == "POST":
         action = request.form.get("action")
         try:
@@ -133,8 +134,12 @@ def dossier(reference, section="synthese"):
             else:
                 abort(400)
         except ValueError as e:
-            flash(str(e), "danger")
-        return redirect(_url_dossier(s.reference, SECTION_ACTION.get(action, section)))
+            champ = {"statut": "statut", "note": "contenu", "message": "contenu",
+                     "orienter": "structure_id", "urgence": "urgence"}.get(action, "action")
+            refuser({champ: str(e)})
+            refus, section = True, SECTION_ACTION.get(action, section)
+        else:
+            return redirect(_url_dossier(s.reference, SECTION_ACTION.get(action, section)))
 
     log_action("dossier_consulte", "signalement", s.id, f"{s.reference} {section}")
     integrite = {p.id: verifier_integrite_preuve(p) for p in s.preuves}
@@ -149,7 +154,7 @@ def dossier(reference, section="synthese"):
         structures=Structure.query.filter_by(actif=True).order_by(Structure.type, Structure.nom).all(),
         integrite=integrite,
         alteres=[p for p in s.preuves if not integrite[p.id]],
-    )
+    ), 400 if refus else 200
 
 
 @bp.route("/preuve/<int:preuve_id>")
@@ -184,8 +189,12 @@ def rapport(reference):
 @role_required("acteur", "admin")
 def analyse():
     """Outil de test de la détection (texte non enregistré)."""
-    resultat, texte = None, ""
+    resultat, texte, statut = None, "", 200
     if request.method == "POST":
-        texte = (request.form.get("texte") or "")[:3000]
-        resultat = get_detecteur().analyser(texte)
-    return render_template("acteur/analyse.html", resultat=resultat, texte=texte, modele=get_detecteur().modele_disponible)
+        texte = safe_text(request.form.get("texte"), 3000)
+        if texte:
+            resultat = get_detecteur().analyser(texte)
+        else:
+            refuser({"texte": "Écris ou colle un message à analyser."})
+            statut = 400
+    return render_template("acteur/analyse.html", resultat=resultat, texte=texte, modele=get_detecteur().modele_disponible), statut

@@ -20,7 +20,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="preuve_fichier">
       <div><label class="form-label" for="ajout-fichier">{{ t('ajouter_fichier') }}</label>
-        <input type="file" name="fichier" id="ajout-fichier" class="form-control" required accept="image/*,application/pdf,text/plain,video/mp4,audio/*"
+        <input type="file" name="fichier" id="ajout-fichier" class="form-control" required accept=".png,.jpg,.jpeg,.gif,.webp,.pdf,.txt,.mp4,.mp3,.m4a,.ogg"
                data-max-octets="10000000" data-msg-trop-lourd="{{ t('trop_lourd') }}" aria-describedby="ajout-fichier-info">
         <div class="small fw-semibold mt-1" id="ajout-fichier-info" aria-live="polite"></div></div>
       <div><label for="ajout-commentaire" class="visually-hidden">{{ t('commentaire_fac') }}</label>
@@ -33,7 +33,7 @@
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="action" value="preuve_texte">
       <div><label class="form-label" for="ajout-texte">{{ t('coller_messages') }}</label>
-        <textarea name="texte" id="ajout-texte" rows="5" class="form-control" required maxlength="5000"></textarea></div>
+        <textarea name="texte" id="ajout-texte" data-min="2" rows="5" class="form-control" required maxlength="5000"></textarea></div>
       <div><button class="btn btn-outline-primary">{{ t('ajouter') }}</button></div>
     </form>
   </div>

@@ -4,7 +4,7 @@ from flask_login import current_user
 
 from ..extensions import db
 from ..models import LienParental, Ressource, Signalement, User
-from ..security import log_action, role_required, trop_de_demandes
+from ..security import log_action, refuser, role_required, trop_de_demandes
 
 bp = Blueprint("parent", __name__, url_prefix="/parent")
 
@@ -47,8 +47,8 @@ def lier():
     code = (request.form.get("code") or "").strip().upper()
     mineur = User.query.filter_by(code_liaison=code, role="mineur").first() if code else None
     if not mineur:
-        flash("Code invalide. Demande à ton enfant le code affiché dans son espace.", "danger")
-        return redirect(url_for("parent.tableau"))
+        refuser({"code": "Code invalide. Demandez à votre enfant le code affiché dans son espace."})
+        return tableau(), 400
     lien = LienParental.query.filter_by(parent_id=current_user.id, mineur_id=mineur.id).first()
     if lien:
         lien.actif = True

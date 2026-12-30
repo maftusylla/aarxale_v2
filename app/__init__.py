@@ -4,8 +4,10 @@ cyberharcèlement visant les mineurs au Sénégal (prototype de mémoire).
 « Aar xale » signifie « protéger l'enfant » en wolof.
 """
 import os
+from datetime import date
 
 from flask import Flask, render_template, request
+from flask_wtf.csrf import CSRFError
 
 from config import CLE_PAR_DEFAUT, Config
 
@@ -50,7 +52,18 @@ def create_app(config_class=Config):
 
     with app.app_context():
         db.create_all()
+        _completer_schema()
     return app
+
+
+def _completer_schema():
+    """create_all ne modifie pas une table existante : ajoute les colonnes apparues depuis."""
+    from sqlalchemy import inspect, text
+
+    for table in ("utilisateurs", "signalements"):
+        if "etablissement_libre" not in {c["name"] for c in inspect(db.engine).get_columns(table)}:
+            with db.engine.begin() as connexion:
+                connexion.execute(text(f"ALTER TABLE {table} ADD COLUMN etablissement_libre TEXT"))
 
 
 def _verifier_configuration(app):
@@ -70,6 +83,7 @@ def _template_helpers(app):
     def injecter():
         return {
             "t": t,
+            "aujourdhui": date.today().isoformat(),
             "tl": tl,
             "LANGUES": LANGUES,
             "langue_courante": langue_courante,
@@ -140,6 +154,11 @@ def _erreurs(app):
     def page(code, cle):
         return render_template("erreur.html", code=code, message=t(cle)), code
 
+    def requete_refusee(e):
+        return page(400, "err_csrf" if isinstance(e, CSRFError) else "err_400")
+
+    app.register_error_handler(400, requete_refusee)
+    app.register_error_handler(405, lambda e: page(405, "err_400"))
     app.register_error_handler(403, lambda e: page(403, "err_403"))
     app.register_error_handler(404, lambda e: page(404, "err_404"))
     app.register_error_handler(413, lambda e: page(413, "err_413"))

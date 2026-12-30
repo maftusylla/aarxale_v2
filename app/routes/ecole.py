@@ -7,7 +7,7 @@ from sqlalchemy import func
 
 from ..extensions import db
 from ..models import ActionSensibilisation, Ressource, Signalement
-from ..security import log_action, role_required, safe_text
+from ..security import log_action, refuser, role_required, safe_text
 
 bp = Blueprint("ecole", __name__, url_prefix="/ecole")
 
@@ -47,18 +47,32 @@ def ajouter_action():
     if request.method == "GET":
         return render_template("ecole/action_form.html")
     titre = safe_text(request.form.get("titre"), 160)
+    erreurs = {}
     if not titre:
-        flash("Le titre est obligatoire.", "danger")
-        return redirect(url_for("ecole.ajouter_action"))
-    try:
-        d = date.fromisoformat(request.form.get("date")) if request.form.get("date") else date.today()
-    except ValueError:
-        d = date.today()
+        erreurs["titre"] = "Le titre est obligatoire."
+    d = date.today()
+    if request.form.get("date"):
+        try:
+            d = date.fromisoformat(request.form["date"])
+            if d.year < 2000 or d.year > date.today().year + 2:
+                erreurs["date"] = "Vérifie l'année de cette date."
+        except ValueError:
+            erreurs["date"] = "Date invalide."
+    participants = None
+    saisi = (request.form.get("participants") or "").strip()
+    if saisi:
+        if saisi.isdecimal() and int(saisi) <= 100000:
+            participants = int(saisi)
+        else:
+            erreurs["participants"] = "Entre un nombre entier entre 0 et 100 000."
+    if erreurs:
+        refuser(erreurs)
+        return render_template("ecole/action_form.html"), 400
     a = ActionSensibilisation(
         etablissement_id=current_user.etablissement_id,
         titre=titre,
         date=d,
-        participants=request.form.get("participants", type=int),
+        participants=participants,
         description=safe_text(request.form.get("description"), 2000),
         cree_par_id=current_user.id,
     )

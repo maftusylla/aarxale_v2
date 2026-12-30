@@ -102,6 +102,7 @@ class User(UserMixin, db.Model):
 
     etablissement_id = db.Column(db.Integer, db.ForeignKey("etablissements.id"))
     structure_id = db.Column(db.Integer, db.ForeignKey("structures.id"))
+    etablissement_libre = db.Column(EncryptedText)  # nom saisi quand il n'est pas dans la liste
 
     tentatives_echouees = db.Column(db.Integer, default=0)
     verrouille_jusqua = db.Column(db.DateTime)
@@ -228,6 +229,7 @@ class Signalement(db.Model):
     victime_tranche_age = db.Column(db.String(20))
 
     etablissement_id = db.Column(db.Integer, db.ForeignKey("etablissements.id"))
+    etablissement_libre = db.Column(EncryptedText)  # nom saisi quand il n'est pas dans la liste
     partage_parents = db.Column(db.Boolean, default=False)
     partage_ecole = db.Column(db.Boolean, default=False)
 
