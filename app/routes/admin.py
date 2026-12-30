@@ -5,7 +5,7 @@ import unicodedata
 from datetime import timedelta
 
 from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
-from flask_login import current_user, login_user
+from flask_login import current_user
 from sqlalchemy import func
 
 from ..extensions import db
@@ -26,7 +26,7 @@ from ..models import (
     User,
     utcnow,
 )
-from ..security import email_valide, log_action, pseudo_valide, refuser, retour_sur, role_required, telephone_valide, safe_text, strong_enough, verify_audit_chain
+from ..security import email_valide, fermer_session_apres_mot_de_passe, log_action, pseudo_valide, refuser, retour_sur, role_required, telephone_valide, safe_text, strong_enough, verify_audit_chain
 
 bp = Blueprint("admin", __name__, url_prefix="/admin")
 
@@ -222,9 +222,9 @@ def utilisateur_modifier(uid):
         if nouveau_mdp:
             u.set_password(nouveau_mdp)
         db.session.commit()
-        if nouveau_mdp and u.id == current_user.id:
-            login_user(u)  # l'admin change son propre mot de passe : garde cette session
         log_action("compte_modifie_admin", "utilisateur", u.id, u.role)
+        if nouveau_mdp and u.id == current_user.id:
+            return fermer_session_apres_mot_de_passe()
         flash(f"Compte {u.pseudonyme} mis à jour.", "success")
         return redirect(url_for("admin.utilisateurs"))
     return render_template("admin/utilisateur_form.html", u=u, saisie={}, **_liste_choix())

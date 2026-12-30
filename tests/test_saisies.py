@@ -81,14 +81,14 @@ def test_reinitialisation_par_admin_ferme_les_sessions(app):
     assert cible.get("/acteur/").status_code == 302
 
 
-def test_admin_qui_change_son_mot_de_passe_reste_connecte(app):
+def test_admin_qui_change_son_mot_de_passe_est_deconnecte(app):
     ici, ailleurs = app.test_client(), app.test_client()
     connecter(ici, "admin")
     connecter(ailleurs, "admin")
     u = User.query.filter_by(pseudonyme="admin").first()
     ici.post(f"/admin/utilisateurs/{u.id}/modifier", data={"mot_de_passe": "Autre2026!", "email": u.email})
     g.pop("_login_user", None)
-    assert ici.get("/admin/utilisateurs").status_code == 200
+    assert ici.get("/admin/utilisateurs").status_code == 302
     g.pop("_login_user", None)
     assert ailleurs.get("/admin/utilisateurs").status_code == 302
 
@@ -163,3 +163,9 @@ def test_etablissement_en_double_refuse(client):
     avant = Etablissement.query.count()
     r = client.post("/admin/etablissements/nouveau", data={"nom": e.nom.upper(), "commune": e.commune or ""})
     assert r.status_code == 400 and Etablissement.query.count() == avant
+
+
+def test_journal_d_audit_sans_adresse_ip_a_l_ecran(app):
+    client = app.test_client()
+    connecter(client, "admin")
+    assert "127.0.0.0" not in client.get("/admin/journal").get_data(as_text=True)

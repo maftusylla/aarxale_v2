@@ -25,7 +25,7 @@
     {% for e in pagination.items %}
     <tr>
       <td data-libelle="Entrée"><strong>n° {{ e.id }}</strong><div class="small texte-doux">{{ e.horodatage|dt }} (UTC)</div></td>
-      <td data-libelle="Auteur">{{ e.role }}{% if e.user_id %} n° {{ e.user_id }}{% endif %}{% if e.ip %}<div class="small texte-doux">IP {{ e.ip }}</div>{% endif %}</td>
+      <td data-libelle="Auteur">{{ e.role }}{% if e.user_id %} n° {{ e.user_id }}{% endif %}</td>
       <td data-libelle="Action" class="coupure"><code>{{ e.action }}</code><div class="small texte-doux">{{ e.objet_type or '' }} {{ e.objet_id or '' }}{% if e.details %} · {{ e.details }}{% endif %}</div></td>
       <td data-libelle="Empreinte" class="font-monospace empreinte" title="{{ e.hash }}">{{ e.hash[:12] }}…</td>
     </tr>

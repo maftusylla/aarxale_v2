@@ -208,3 +208,11 @@ a.stat:hover { border-color: var(--ax-brand-300); box-shadow: var(--ax-shadow-ho
 .contenu-ressource li { margin-bottom: .45rem; }
 .rapport-md table { font-size: .875rem; }
 .erreur-code { font-family: var(--ax-font-display); font-size: clamp(4rem, 12vw, 7rem); font-weight: 800; letter-spacing: -.05em; color: var(--ax-brand-200); line-height: 1; }
+
+/* Messages d'erreur sous les champs */
+.message-champ { margin: .35rem 0 .75rem; line-height: 1.4; overflow-wrap: anywhere; }
+.input-group:has(+ .message-champ.d-block), .form-control:has(+ .message-champ.d-block),
+.form-select:has(+ .message-champ.d-block) { margin-bottom: 0 !important; }
+.form-check > .message-champ { margin-bottom: 0; }
+#liste-fichiers, [id$="-info"] { overflow-wrap: anywhere; }
+.zone-depot { min-width: 0; }

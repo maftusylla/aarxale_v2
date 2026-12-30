@@ -50,7 +50,7 @@ def test_pas_de_redirection_externe(client):
     assert r.headers["Location"].endswith("/urgence")
 
 
-def test_changement_de_mot_de_passe_ferme_les_autres_sessions(app):
+def test_changement_de_mot_de_passe_ferme_toutes_les_sessions(app):
     ici, ailleurs = app.test_client(), app.test_client()
     connecter(ici, "etoile221")
     connecter(ailleurs, "etoile221")
@@ -58,7 +58,9 @@ def test_changement_de_mot_de_passe_ferme_les_autres_sessions(app):
     g.pop("_login_user", None)  # le contexte du test garde l'utilisateur en cache entre deux clients
     assert ailleurs.get("/mineur/").status_code == 302
     g.pop("_login_user", None)
-    assert ici.get("/mineur/").status_code == 200
+    assert ici.get("/mineur/").status_code == 302  # la session qui change le mot de passe aussi
+    g.pop("_login_user", None)
+    assert connecter(ici, "etoile221", "Nouveau2026!").request.path == "/mineur/"
 
 
 def test_limite_des_essais_de_suivi(client):

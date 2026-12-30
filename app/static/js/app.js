@@ -31,7 +31,7 @@
   var probleme = function (c) {
     if (c.disabled || /^(hidden|radio|submit|button|search)$/.test(c.type) || c.closest(".d-none")) return "";
     var requis = c.required || c.dataset.requis;
-    if (c.type === "checkbox") return requis && !c.checked ? MSG.obligatoire : "";
+    if (c.type === "checkbox") return requis && !c.checked ? MSG.case : "";
     if (c.type === "file") {
       if (!c.files.length) return requis ? MSG.obligatoire : "";
       var total = 0;
@@ -50,7 +50,11 @@
       if (!v) return requis ? MSG.obligatoire : "";
       return c.value !== document.getElementById(c.dataset.identique).value ? MSG.identique : "";
     }
-    if (!v) return requis ? c.dataset.msg || MSG.obligatoire : "";
+    if (!v) {
+      if (!requis) return "";
+      if (c.tagName === "SELECT") return MSG.liste;
+      return c.dataset.msg || (c.value ? MSG.espaces : MSG.obligatoire);
+    }
     if (c.type === "date") return c.validity.rangeOverflow ? MSG.date_future : c.validity.rangeUnderflow ? MSG.date_ancienne : "";
     if (c.type === "number") return c.validity.valid ? "" : MSG.nombre;
     if (c.type === "email" && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return MSG.email;
@@ -71,10 +75,13 @@
     if (!texte) { if (bloc) bloc.classList.replace("d-block", "d-none"); return; }
     if (!bloc) {
       bloc = c.messageErreur = document.createElement("div");
-      bloc.className = "invalid-feedback d-block";
+      bloc.className = "invalid-feedback message-champ d-block";
       bloc.id = "msg-champ-" + ++numeroMessage;
       bloc.setAttribute("role", "alert");
       var apres = c.closest(".input-group") || c;
+      // Champ et bouton sur une même ligne : le message passe sous la ligne entière
+      var ligne = getComputedStyle(apres.parentNode);
+      if (ligne.display === "flex" && ligne.flexDirection === "row") apres = apres.parentNode;
       if (c.type === "checkbox") c.parentNode.appendChild(bloc);
       else apres.parentNode.insertBefore(bloc, apres.nextSibling);
       // Les champs fichier gardent leur description : sa dernière entrée liste les fichiers choisis
@@ -90,12 +97,22 @@
     return !texte;
   };
 
+  // Pendant un clic sur un bouton, ne rien afficher au champ quitté : le message déplacerait
+  // le bouton et le clic serait perdu. L'envoi (ou « Continuer ») refait tous les contrôles.
+  var clicBouton = false;
+  document.addEventListener("pointerdown", function (e) { clicBouton = !!e.target.closest("button"); }, true);
+  ["pointerup", "pointercancel"].forEach(function (type) {
+    document.addEventListener(type, function () { setTimeout(function () { clicBouton = false; }, 0); }, true);
+  });
+  document.addEventListener("keydown", function () { clicBouton = false; }, true);
+
   document.querySelectorAll("form[method=post]").forEach(function (f) {
     f.noValidate = true;
     ["input", "change", "focusout"].forEach(function (type) {
       f.addEventListener(type, function (e) {
         var c = e.target;
         if (!c.matches("input, textarea, select")) return;
+        if (clicBouton && type !== "input" && c.type !== "file") return;
         // Pendant la frappe, on ne fait que retirer une erreur corrigée
         var saisi = c.type === "file" || c.value !== "" || c.validity.badInput;
         if (c.classList.contains("is-invalid") || (type !== "input" && saisi)) controler(c);

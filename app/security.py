@@ -20,8 +20,8 @@ from functools import wraps
 from urllib.parse import urlsplit
 
 from cryptography.fernet import Fernet, InvalidToken
-from flask import abort, current_app, flash, request
-from flask_login import current_user
+from flask import abort, current_app, flash, redirect, request, session, url_for
+from flask_login import current_user, logout_user
 from sqlalchemy.types import Text, TypeDecorator
 
 _fernet = None
@@ -102,6 +102,21 @@ def role_required(*roles):
         return wrapped
 
     return decorator
+
+
+def fermer_session_apres_mot_de_passe():
+    """Après un changement de son mot de passe : déconnexion, puis retour à la connexion.
+
+    Les autres sessions tombent aussi, car l'empreinte du mot de passe fait partie
+    de l'identifiant de session (voir User.get_id).
+    """
+    langue = session.get("langue")
+    logout_user()
+    session.clear()
+    if langue:
+        session["langue"] = langue
+    flash("Mot de passe modifié. Reconnecte-toi avec le nouveau mot de passe.", "success")
+    return redirect(url_for("auth.login"))
 
 
 # --------------------------------------------------------------------------

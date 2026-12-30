@@ -6,7 +6,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from ..extensions import db
 from ..i18n import t
 from ..models import TRANCHES_AGE, Etablissement, User, utcnow
-from ..security import email_valide, log_action, pseudo_valide, random_code, refuser, safe_text, strong_enough, trop_de_demandes
+from ..security import email_valide, fermer_session_apres_mot_de_passe, log_action, pseudo_valide, random_code, refuser, safe_text, strong_enough, trop_de_demandes
 from ..services import lire_etablissement
 from .public import espace_utilisateur
 
@@ -165,8 +165,6 @@ def password():
             return render_template("auth/password.html"), 400
         current_user.set_password(nouveau)
         db.session.commit()
-        login_user(current_user._get_current_object())  # garde cette session, ferme les autres
         log_action("mot_de_passe_modifie", "utilisateur", current_user.id)
-        flash("Mot de passe modifié. Les autres appareils ont été déconnectés.", "success")
-        return redirect(espace_utilisateur())
+        return fermer_session_apres_mot_de_passe()
     return render_template("auth/password.html")
